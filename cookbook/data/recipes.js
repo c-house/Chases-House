@@ -750,6 +750,7 @@ const RECIPES = [
     baseServings: 10,
     rating: 5.0,
     tags: ['beef', 'garlic', 'herbs'],
+    photo: 'images/garlic-herb-rib-roast/image1.jpg',
     original: 'images/garlic-herb-rib-roast/original.jpg',
     originalCaption: 'The printout, with our handwritten notes',
     ingredients: [
@@ -809,6 +810,7 @@ const RECIPES = [
     baseServings: 6,
     rating: 4.5,
     tags: ['butter', 'egg', 'lemon', 'herbs'],
+    photo: 'images/cauliflower-polonaise/image1.jpg',
     ingredients: [
       { amount: 1,    unit: 'medium', name: 'head cauliflower' },
       {               unit: '',       name: 'water' },
@@ -902,6 +904,7 @@ const RECIPES = [
     baseServings: 8,
     rating: 4.6,
     tags: ['beef', 'wine'],
+    photo: 'images/easy-au-jus-sauce/image1.jpg',
     ingredients: [
       { amount: 1, unit: 'cup',  name: 'beef broth or juices from roast beef' },
       { amount: 1, unit: 'tbsp', name: 'Worcestershire sauce' },
