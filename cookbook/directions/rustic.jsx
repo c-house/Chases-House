@@ -257,16 +257,45 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-log-field input:focus { border-bottom-color: var(--terracotta); }
     .rustic-log-field input::placeholder { color: var(--ink-mute); opacity: 0.45; }
 
+    .rustic-card-link { color: inherit; text-decoration: none; }
+    .rustic-card-link:focus-visible, .rustic button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+    .rustic-fav { background: none; border: none; cursor: pointer; padding: 0; }
+    .rustic-cook-dot { flex: 1; height: 10px; border: 1.5px solid var(--ink); cursor: pointer; padding: 0; border-radius: 2px; position: relative; }
+    .rustic-cook-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* Tablets and small laptops: one column, ingredients above the directions */
+    @media screen and (max-width: 960px) {
+      .rustic-page { padding: 32px 32px 64px; }
+      .rustic-recipe-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .rustic-sticky { position: static; }
+      .rustic-masthead-title { font-size: 68px; }
+      .rustic-recipe-title { font-size: 52px; }
+    }
+    @media screen and (min-width: 600px) and (max-width: 960px) {
+      .rustic-ingredients { columns: 2; column-gap: 40px; }
+      .rustic-ingredients li { break-inside: avoid; }
+    }
+
+    /* Touch screens: every control gets a finger-sized target (about 44px) */
+    @media (pointer: coarse) {
+      .rustic-btn { min-height: 44px; }
+      .rustic-chip { min-height: 40px; padding: 9px 14px 10px; font-size: 13px; }
+      .rustic-tab { padding: 13px 0; }
+      .rustic-stepper button { min-width: 44px; min-height: 44px; }
+      .rustic-checkbox, .rustic-fav, .rustic-cook-dot { position: relative; }
+      .rustic-checkbox::after, .rustic-fav::after { content: ''; position: absolute; inset: -12px; }
+      .rustic-cook-dot::after { content: ''; position: absolute; inset: -16px 0; }
+    }
+
     @media screen and (max-width: 760px) {
+      .rustic .smallcaps { font-size: 12px !important; letter-spacing: 0.16em; }
       .rustic-page { padding: 24px 16px 56px; }
       .rustic-recipe-page { padding-top: 16px; }
       .rustic-masthead-title { font-size: 52px; }
       .rustic-search-row { grid-template-columns: 1fr; gap: 14px; }
       .rustic-recipe-title { font-size: 40px; }
       .rustic-hero { aspect-ratio: 4 / 3; margin-bottom: 28px; }
-      .rustic-recipe-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
       .rustic-log-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .rustic-sticky { position: static; }
       .rustic-step { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
       .rustic-step-num { font-size: 34px; }
       .rustic-cook-bar { padding: 14px 16px; }
@@ -316,15 +345,31 @@ const RIcon = {
   back: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>,
   print: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="9" rx="1"/><path d="M7 15h10v5H7z"/></svg>,
   star: (filled) => <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M12 3.5l2.7 5.5 6 .9-4.4 4.3 1 6.1L12 17.6 6.7 20.3l1-6.1L3.3 9.9l6-.9L12 3.5Z"/></svg>,
+  share: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M6 12v7h12v-7"/></svg>,
   check: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5L20 7"/></svg>,
 };
 
 // ─────────────────────────────────────────────────────────────
 //  RUSTIC APP
 // ─────────────────────────────────────────────────────────────
+// ─── Shareable recipe URLs: /cookbook/<recipe-id> ────────────
+// GitHub Pages has no rewrites, so a direct visit to /cookbook/<id> lands on
+// the root 404.html, which forwards to /cookbook/?r=<id>. The app then puts
+// the clean path back in the address bar.
+const COOKBOOK_BASE = '/cookbook/';
+const BOOK_TITLE = document.title;
+const recipePath = (id) => COOKBOOK_BASE + (id || '');
+function recipeIdFromLocation() {
+  const fromQuery = new URLSearchParams(location.search).get('r');
+  const fromPath = location.pathname.startsWith(COOKBOOK_BASE)
+    ? location.pathname.slice(COOKBOOK_BASE.length).replace(/\/$/, '') : '';
+  const id = fromQuery || fromPath;
+  return RECIPES.some(r => r.id === id) ? id : null;
+}
+
 function RusticApp() {
-  const [view, setView] = React.useState('home'); // 'home' | 'recipe' | 'cook'
-  const [activeId, setActiveId] = React.useState(null);
+  const [activeId, setActiveId] = React.useState(recipeIdFromLocation);
+  const [view, setView] = React.useState(activeId ? 'recipe' : 'home'); // 'home' | 'recipe' | 'cook'
   const [query, setQuery] = React.useState('');
   const [selectedTags, setSelectedTags] = React.useState([]);
   const [favoritesOnly, setFavoritesOnly] = React.useState(false);
@@ -344,8 +389,21 @@ function RusticApp() {
   const toggleTag = (t) => setSelectedTags(s => s.includes(t) ? s.filter(x => x !== t) : [...s, t]);
   const toggleFav = (id) => setFavorites(f => ({ ...f, [id]: !f[id] }));
 
-  const openRecipe = (id) => { setActiveId(id); setView('recipe'); window.scrollTo(0, 0); };
-  const goHome = () => { setView('home'); setActiveId(null); };
+  const show = (id) => { setActiveId(id); setView(id ? 'recipe' : 'home'); };
+  const navigate = (id) => { history.pushState(null, '', recipePath(id)); show(id); window.scrollTo(0, 0); };
+  const openRecipe = (id) => navigate(id);
+  const goHome = () => navigate(null);
+
+  React.useEffect(() => {
+    // Normalise ?r=<id>, unknown ids and /index.html to the clean path.
+    history.replaceState(null, '', recipePath(recipeIdFromLocation()));
+    const onPop = () => show(recipeIdFromLocation());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  React.useEffect(() => {
+    document.title = activeRecipe ? `${activeRecipe.title} · ${BOOK_TITLE}` : BOOK_TITLE;
+  }, [activeRecipe]);
 
   return (
     <div className="rustic" style={{ minHeight: '100%', width: '100%' }}>
@@ -507,11 +565,17 @@ function RusticCard({ recipe, idx, favorite, onFav, onOpen }) {
       <div style={{ padding: '16px 4px 0' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
           <div className="smallcaps" style={{ fontSize: 10, color: 'var(--terracotta)' }}>{recipe.category}</div>
-          <button onClick={onFav} style={{ background: 'none', border: 'none', cursor: 'pointer', color: favorite ? 'var(--burgundy)' : 'var(--ink-mute)', padding: 0 }}>
+          <button className="rustic-fav" onClick={onFav} aria-label={favorite ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={favorite} style={{ color: favorite ? 'var(--burgundy)' : 'var(--ink-mute)' }}>
             {RIcon.heart(favorite)}
           </button>
         </div>
-        <h3 className="display" style={{ fontSize: 24, lineHeight: 1.1, margin: '2px 0 6px', fontWeight: 500 }}>{recipe.title}</h3>
+        <h3 className="display" style={{ fontSize: 24, lineHeight: 1.1, margin: '2px 0 6px', fontWeight: 500 }}>
+          {/* A real link, so the card works from the keyboard and "copy link" / "open in new tab" do too.
+              A plain click bubbles to the card; a modified click is left to the browser. */}
+          <a className="rustic-card-link" href={recipePath(recipe.id)} onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) e.stopPropagation(); else e.preventDefault();
+          }}>{recipe.title}</a>
+        </h3>
         <div style={{ fontSize: 13, color: 'var(--ink-soft)', fontStyle: 'italic', lineHeight: 1.45, marginBottom: 10, textWrap: 'pretty' }}>
           {recipe.blurb}
         </div>
@@ -584,6 +648,26 @@ function RusticCookLog({ recipeId, log }) {
   );
 }
 
+// ─── Share — the phone's share sheet, or copy the link ───────
+function RusticShareButton({ recipe }) {
+  const [copied, setCopied] = React.useState(false);
+  const share = async () => {
+    const url = location.origin + recipePath(recipe.id);
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    try {
+      if (touch && navigator.share) { await navigator.share({ title: recipe.title, text: recipe.blurb, url }); return; }
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+  return (
+    <button className="rustic-btn ghost" onClick={share} title="Copy a link to this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {RIcon.share()} <span aria-live="polite">{copied ? 'link copied' : 'share'}</span>
+    </button>
+  );
+}
+
 // ─── Recipe detail ───────────────────────────────────────────
 function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, setServings, note, setNote, checkedIng, toggleIng }) {
   const bump = (d) => setServings(Math.max(1, servings + d));
@@ -594,7 +678,8 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
         <button onClick={onBack} className="rustic-btn ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           {RIcon.back()} back to book
         </button>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <RusticShareButton recipe={recipe} />
           <button className="rustic-btn ghost" onClick={() => window.print()} title="Print a clean, ink-friendly copy of this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             {RIcon.print()} print
           </button>
@@ -648,7 +733,7 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
               )}
             </div>
 
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+            <ul className="rustic-ingredients" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {recipe.ingredients.map((ing, i) => {
                 const checked = !!checkedIng[i];
                 return (
@@ -752,7 +837,7 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, toggleStep }) 
   }, []);
 
   return (
-    <div className="rustic-fade" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="rustic-fade rustic-cook-screen">
       <header className="rustic-cook-bar" style={{ borderBottom: '1.5px solid var(--ink)' }}>
         <button onClick={onBack} className="rustic-btn ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           {RIcon.back()} exit cook mode
@@ -766,11 +851,9 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, toggleStep }) 
       <div className="rustic-cook-progress">
         <div style={{ display: 'flex', gap: 6 }}>
           {recipe.steps.map((_, i) => (
-            <button key={i} onClick={() => setCurrent(i)} style={{
-              flex: 1, height: 10, border: '1.5px solid var(--ink)',
+            <button key={i} className="rustic-cook-dot" onClick={() => setCurrent(i)} style={{
               background: checkedSteps[i] ? 'var(--terracotta)' : (i === current ? 'var(--ink)' : 'transparent'),
-              cursor: 'pointer', padding: 0, borderRadius: 2,
-            }} aria-label={`step ${i + 1}`} />
+            }} aria-label={`step ${i + 1}`} aria-current={i === current ? 'step' : undefined} />
           ))}
         </div>
       </div>
