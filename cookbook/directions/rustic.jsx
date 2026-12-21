@@ -614,6 +614,15 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
             </div>
           )}
 
+          {recipe.original && (
+            <figure className="no-print" style={{ margin: '36px 0 0' }}>
+              <a href={recipe.original} target="_blank" rel="noopener">
+                <img src={recipe.original} alt={`The original handwritten recipe from ${recipe.author}`} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', boxShadow: '0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04)' }} />
+              </a>
+              <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-mute)', textAlign: 'center' }}>The original — in {recipe.author}'s hand</figcaption>
+            </figure>
+          )}
+
           {/* Personal notes */}
           <div className={note ? '' : 'no-print'} style={{ marginTop: 36 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 12px', marginBottom: 8 }}>

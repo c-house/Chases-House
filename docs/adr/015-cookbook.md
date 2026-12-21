@@ -112,3 +112,7 @@ The source `.docx.md` files embed the recipe photos as base64 `data:image/png;ba
 - Favorites, notes, checked ingredients, checked steps persist across reloads under `rustic:*` localStorage keys
 - Zero console errors, zero failed network requests (Google Fonts, unpkg React/Babel, Unsplash photos all 200)
 - Nav link on homepage, games, and files all point to `/cookbook/`; homepage room card renders alongside Games
+
+## Addendum — 2026-12-21 (original handwritten pages)
+
+Recipes can carry an optional `original` field — a relative path to a photo of the handwritten source page. When present, the recipe view (`cookbook/directions/rustic.jsx`) shows it in full beneath the chef's note, captioned with the author and linked to the full-size image; it is hidden in print. First use: **Mom's London Broil with Yorkshire Pudding** (`moms-london-broil`), whose `photo` is a landscape crop of the same page so the card thumb and hero also show her handwriting.
