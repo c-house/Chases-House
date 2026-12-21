@@ -234,6 +234,29 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-cook-text { font-size: 28px; }
     .rustic-print-only { display: none; }
 
+    /* Recipes without a photo yet — a plain paper tile carrying the title */
+    .rustic-no-photo {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 16px 24px; background: var(--paper-deep);
+      font-family: 'Caveat', cursive; font-size: 30px; line-height: 1.1; color: var(--ink-mute);
+    }
+
+    /* Thermometer guide + fill-in cook log */
+    .rustic-panel { margin-top: 36px; padding: 20px 24px; background: var(--paper-deep); box-shadow: inset 0 0 0 1px var(--line-soft); }
+    .rustic-temp-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 12px; }
+    .rustic-temp-table th { text-align: left; font-weight: 500; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+    .rustic-temp-table td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line-soft); }
+    .rustic-log-entry { padding: 14px 0; border-top: 1px solid var(--line); }
+    .rustic-log-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; }
+    .rustic-log-field.wide { grid-column: 1 / -1; }
+    .rustic-log-field label { display: block; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 2px; }
+    .rustic-log-field input, .rustic-log-value {
+      width: 100%; min-height: 30px; background: transparent; border: none; border-bottom: 1px solid var(--line);
+      font-family: 'Caveat', cursive; font-size: 22px; color: var(--ink-soft); outline: none; padding: 0 2px; border-radius: 0;
+    }
+    .rustic-log-field input:focus { border-bottom-color: var(--terracotta); }
+    .rustic-log-field input::placeholder { color: var(--ink-mute); opacity: 0.45; }
+
     @media screen and (max-width: 760px) {
       .rustic-page { padding: 24px 16px 56px; }
       .rustic-recipe-page { padding-top: 16px; }
@@ -242,6 +265,7 @@ if (!document.getElementById('rustic-styles')) {
       .rustic-recipe-title { font-size: 40px; }
       .rustic-hero { aspect-ratio: 4 / 3; margin-bottom: 28px; }
       .rustic-recipe-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+      .rustic-log-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .rustic-sticky { position: static; }
       .rustic-step { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
       .rustic-step-num { font-size: 34px; }
@@ -464,12 +488,18 @@ function RusticHome({ query, setQuery, selectedTags, toggleTag, tagCounts, categ
   );
 }
 
+// Background style for a recipe photo; empty when the recipe has none yet.
+function photoStyle(recipe) {
+  return recipe.photo ? { backgroundImage: `url(${recipe.photo})` } : undefined;
+}
+
 function RusticCard({ recipe, idx, favorite, onFav, onOpen }) {
   // Slight rotation + tape for a few cards so it feels scrapbook-y.
   const tilt = [0, 0, -0.4, 0.3, 0, -0.2, 0][idx % 7] || 0;
   return (
     <article className="rustic-card" onClick={onOpen} style={{ transform: `rotate(${tilt}deg)` }}>
-      <div className="thumb" style={{ backgroundImage: `url(${recipe.photo})` }}>
+      <div className={'thumb' + (recipe.photo ? '' : ' rustic-no-photo')} style={photoStyle(recipe)}>
+        {!recipe.photo && recipe.title}
         {idx === 0 && (
           <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%) rotate(-3deg)', width: 64, height: 18, background: 'rgba(220, 200, 160, 0.75)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }} />
         )}
@@ -492,6 +522,65 @@ function RusticCard({ recipe, idx, favorite, onFav, onOpen }) {
         </div>
       </div>
     </article>
+  );
+}
+
+// ─── Thermometer guide — pull/final temperatures for a roast ──
+function RusticTempGuide({ guide }) {
+  return (
+    <div className="rustic-panel">
+      <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>Thermometer guide</h3>
+      <p style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--ink-soft)', margin: '8px 0 0' }}>{guide.intro}</p>
+      <table className="rustic-temp-table">
+        <thead><tr><th>Doneness</th><th>Pull from oven</th><th>After resting</th></tr></thead>
+        <tbody>
+          {guide.rows.map(r => <tr key={r.doneness}><td>{r.doneness}</td><td>{r.pull}</td><td>{r.final}</td></tr>)}
+        </tbody>
+      </table>
+      {guide.footnote && <p style={{ fontSize: 13, lineHeight: 1.5, fontStyle: 'italic', color: 'var(--ink-mute)', margin: '12px 0 0' }}>{guide.footnote}</p>}
+    </div>
+  );
+}
+
+// ─── Cook log — a fill-in card per cook, saved in the browser ─
+// `log.seed` entries come with the recipe and are read-only; the rest are
+// the reader's own. Prints as the seed entries plus one blank card.
+function RusticCookLog({ recipeId, log }) {
+  const [logs, setLogs] = useLocalState('rustic:cookLog', {});
+  const mine = logs[recipeId] || [];
+  const setMine = (next) => setLogs(l => ({ ...l, [recipeId]: next }));
+  const update = (n, key, value) => setMine(mine.map((e, j) => j === n ? { ...e, [key]: value } : e));
+
+  const card = (entry, onChange) => (
+    <div className="rustic-log-grid">
+      {log.fields.map(f => (
+        <div key={f.key} className={'rustic-log-field' + (f.wide ? ' wide' : '')}>
+          <label>{f.label}</label>
+          {onChange
+            ? <input value={entry[f.key] || ''} placeholder={f.placeholder} onChange={e => onChange(f.key, e.target.value)} />
+            : <div className="rustic-log-value">{entry[f.key] || ''}</div>}
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="rustic-panel">
+      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 12px', marginBottom: 12 }}>
+        <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>{log.title}</h3>
+        <span className="script" style={{ fontSize: 16, color: 'var(--ink-mute)' }}>— {log.hint}</span>
+      </div>
+      {(log.seed || []).map((e, n) => <div key={'seed' + n} className="rustic-log-entry">{card(e)}</div>)}
+      {mine.map((e, n) => (
+        <div key={n} className="rustic-log-entry">
+          <div className="no-print">{card(e, (key, value) => update(n, key, value))}</div>
+          <div className="rustic-print-only">{card(e)}</div>
+          <button className="rustic-btn ghost no-print" style={{ marginTop: 12 }} onClick={() => setMine(mine.filter((_, j) => j !== n))}>remove</button>
+        </div>
+      ))}
+      <div className="rustic-log-entry rustic-print-only">{card({})}</div>
+      <button className="rustic-btn terra no-print" style={{ marginTop: 6 }} onClick={() => setMine([...mine, {}])}>+ add a cook</button>
+    </div>
   );
 }
 
@@ -534,7 +623,7 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
       </header>
 
       {/* Hero photo */}
-      <div className="rustic-hero no-print" style={{ backgroundImage: `url(${recipe.photo})` }} />
+      {recipe.photo && <div className="rustic-hero no-print" style={photoStyle(recipe)} />}
 
       {/* Main content */}
       <div className="rustic-recipe-grid">
@@ -617,11 +706,14 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
           {recipe.original && (
             <figure className="no-print" style={{ margin: '36px 0 0' }}>
               <a href={recipe.original} target="_blank" rel="noopener">
-                <img src={recipe.original} alt={`The original handwritten recipe from ${recipe.author}`} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', boxShadow: '0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04)' }} />
+                <img src={recipe.original} alt={recipe.originalCaption || `The original handwritten recipe from ${recipe.author}`} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', boxShadow: '0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04)' }} />
               </a>
-              <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-mute)', textAlign: 'center' }}>The original — in {recipe.author}'s hand</figcaption>
+              <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-mute)', textAlign: 'center' }}>{recipe.originalCaption || `The original — in ${recipe.author}'s hand`}</figcaption>
             </figure>
           )}
+
+          {recipe.tempGuide && <RusticTempGuide guide={recipe.tempGuide} />}
+          {recipe.cookLog && <RusticCookLog recipeId={recipe.id} log={recipe.cookLog} />}
 
           {/* Personal notes */}
           <div className={note ? '' : 'no-print'} style={{ marginTop: 36 }}>

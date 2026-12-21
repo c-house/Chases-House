@@ -116,3 +116,14 @@ The source `.docx.md` files embed the recipe photos as base64 `data:image/png;ba
 ## Addendum — 2026-12-21 (original handwritten pages)
 
 Recipes can carry an optional `original` field — a relative path to a photo of the handwritten source page. When present, the recipe view (`cookbook/directions/rustic.jsx`) shows it in full beneath the chef's note, captioned with the author and linked to the full-size image; it is hidden in print. First use: **Mom's London Broil with Yorkshire Pudding** (`moms-london-broil`), whose `photo` is a landscape crop of the same page so the card thumb and hero also show her handwriting.
+
+## Addendum — 2026-12-21 (roast dinner recipes, thermometer guide, cook log)
+
+Six recipes added from photographed printouts: Garlic Herb-Rubbed Rib Roast, Cauliflower Polonaise, Grandma's Yorkshire Pudding, Au Jus, Easy Au Jus Sauce, Horseradish Sauce. New optional recipe fields, all rendered by `cookbook/directions/rustic.jsx`:
+
+- `photo` is now optional — a recipe without one shows a paper tile with its title on the card and no hero.
+- `originalCaption` — overrides the default caption under an `original` page photo.
+- `tempGuide` (`intro`, `rows[{doneness, pull, final}]`, `footnote`) — a pull/final temperature table.
+- `cookLog` (`title`, `hint`, `fields[]`, `seed[]`) — a fill-in card per cook. `seed` entries ship with the recipe and are read-only; the reader's own entries persist under the `rustic:cookLog` localStorage key, and print adds one blank card.
+
+Three of the six have no photo yet (rib roast, cauliflower, easy au jus); the other three use low-resolution crops of the photo printed on the page. Generating replacements is handed off in `docs/handoff-cookbook-images.md`.
