@@ -283,7 +283,9 @@ if (!document.getElementById('rustic-styles')) {
       .rustic-tab { padding: 13px 0; }
       .rustic-stepper button { min-width: 44px; min-height: 44px; }
       .rustic-checkbox, .rustic-fav, .rustic-cook-dot { position: relative; }
-      .rustic-checkbox::after, .rustic-fav::after { content: ''; position: absolute; inset: -12px; }
+      .rustic-fav::after { content: ''; position: absolute; inset: -12px; }
+      /* 8px, not 12: ingredient rows are about 39px tall, and a taller hit area would overlap the next row's */
+      .rustic-checkbox::after { content: ''; position: absolute; inset: -8px; }
       .rustic-cook-dot::after { content: ''; position: absolute; inset: -16px 0; }
     }
 
