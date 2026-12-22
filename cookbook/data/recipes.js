@@ -259,7 +259,7 @@ const RECIPES = [
     title: 'Weeknight Family Chili',
     blurb: 'Thick, smoky, a little sweet. Makes the whole house smell like Sunday.',
     author: 'Dad',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 15,
@@ -267,7 +267,7 @@ const RECIPES = [
     baseServings: 6,
     rating: 4.7,
     tags: ['beef', 'beans', 'tomato', 'onion', 'garlic', 'pepper'],
-    photo: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=80&auto=format',
+    photo: 'images/family-chili/image1.jpg',
     ingredients: [
       { amount: 2,   unit: 'tbsp',   name: 'olive oil' },
       { amount: 1,   unit: 'large',  name: 'yellow onion, diced' },
@@ -300,7 +300,7 @@ const RECIPES = [
     title: "Kroll's Chili",
     blurb: 'Off a well-worn recipe card — Green Bay–style chili in the Kroll\'s tradition. Beef, onions, and tomato juice simmered low for hours, then ladled over spaghetti.',
     author: 'Family recipe card',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 20,
@@ -957,7 +957,7 @@ const RECIPES = [
     title: 'Broccoli Cheddar Soup',
     blurb: 'Creamy, sharp, and on the table in about 40 minutes.',
     author: 'Family favorite',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 10,
@@ -999,5 +999,25 @@ const TAG_GROUPS = [
   { group: 'Brightness', tags: ['lemon', 'herbs', 'wine', 'vanilla', 'buttermilk'] },
 ];
 
+// Category display order — the one list the tabs and the grouped sections both use.
+const CATEGORIES = ['Mains', 'Soups & Chilis', 'Sides', 'Sauces', 'Appetizers', 'Breakfast', 'Desserts'];
+
+// Menus — dishes meant to be served together, by course. Recipe pages use
+// these to link to what goes with them.
+const MENUS = [
+  {
+    id: 'christmas-roast-dinner',
+    title: 'Christmas Roast Dinner',
+    blurb: 'The rib roast and everything that goes on the table beside it.',
+    courses: [
+      { label: 'The roast', ids: ['garlic-herb-rib-roast'] },
+      { label: 'Sides',     ids: ['grandmas-yorkshire-pudding', 'cauliflower-polonaise', 'candied-carrots'] },
+      { label: 'Sauces',    ids: ['horseradish-sauce', 'easy-au-jus-sauce', 'au-jus'] },
+    ],
+  },
+];
+
 window.RECIPES = RECIPES;
+window.CATEGORIES = CATEGORIES;
+window.MENUS = MENUS;
 window.TAG_GROUPS = TAG_GROUPS;
