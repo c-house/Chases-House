@@ -733,7 +733,7 @@ const RECIPES = [
       { title: 'Yorkshire pudding', text: 'Mix {i:5}, {i:6}, {i:7}, and {i:8} into a batter. Heat a pan, spoon in {i:9}, and pour in the pudding batter. Bake 10 minutes.' },
       { title: 'Gravy',             text: 'Skim the fat from the broth, then add water to the broth to measure 2 cups. Shake {i:10} with {i:11}, stir it into the broth, and heat to boiling.' },
     ],
-    notes: 'Transcribed from Mom\'s handwritten page, pictured below. Her page gives no oven temperature for the Yorkshire pudding and no weight for the London broil, and it never says to mix the batter — that step is implied. "8 small pot" is read as potatoes. The 2 cups of broth for the gravy is her measure for the full recipe and does not scale with servings. She also jotted a smaller gravy ratio between the two recipes: 2 tablespoons drippings (fat and juices), 2 tablespoons flour, and 1 cup liquid (meat juices, broth, and water).',
+    notes: 'Transcribed from Mom\'s handwritten page, pictured below. Her page gives one oven temperature, 325°, written with the London broil ("Cook 325° at 2½ hrs"). The Yorkshire pudding lines say only "bake 10 minutes", with no temperature of their own. The page gives no weight for the London broil, and it never says to mix the batter — that step is implied. "8 small pot" is read as potatoes. The 2 cups of broth for the gravy is her measure for the full recipe and does not scale with servings. She also jotted a smaller gravy ratio between the two recipes: 2 tablespoons drippings (fat and juices), 2 tablespoons flour, and 1 cup liquid (meat juices, broth, and water).',
   },
 
   // ──────────────────────────────────────────────────────────────
