@@ -13,7 +13,7 @@
 // own scope; we expose only what's needed via window at the end.
 (function () {
 const { RECIPES, TAG_GROUPS, CATEGORIES, MENUS, RLib } = window;
-const { formatAmount, formatMinutes, renderStepText, filterRecipes, groupByCategory, useLocalState, tagCounts } = RLib;
+const { formatMinutes, quantityText, renderStepText, filterRecipes, groupByCategory, useLocalState, tagCounts } = RLib;
 
 // ─── Inject rustic CSS once ──────────────────────────────────
 if (!document.getElementById('rustic-styles')) {
@@ -45,6 +45,29 @@ if (!document.getElementById('rustic-styles')) {
         url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.24 0 0 0 0 0.12 0 0 0 0.035 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
       line-height: 1.55;
     }
+    /* Hearth — the optional dark reading theme: warm charcoal, cream ink, a
+       lighter terracotta. Every text colour is at least 4.5:1 on --paper. */
+    .rustic.hearth {
+      --paper: #1b1713;
+      --paper-2: #25201a;
+      --paper-deep: #2f2820;
+      --ink: #f0e6d3;
+      --ink-soft: #c7bba6;
+      --ink-mute: #a89a83;
+      --terracotta: #e07a52;
+      --terracotta-deep: #ec9a77;
+      --olive: #8f9c5e;
+      --burgundy: #e08f9f;
+      --gold: #d8a64a;
+      --line: #5b5244;
+      --line-strong: #8a7a63;
+      --line-soft: rgba(240, 230, 211, 0.14);
+      background-image:
+        radial-gradient(at 12% 8%, rgba(224,122,82,0.06) 0, transparent 50%),
+        radial-gradient(at 88% 92%, rgba(143,156,94,0.05) 0, transparent 50%);
+      color-scheme: dark;
+    }
+    .rustic.hearth .rustic-hero, .rustic.hearth .rustic-card .thumb { box-shadow: 0 4px 24px rgba(0,0,0,0.45); }
     .rustic * { box-sizing: border-box; }
     .rustic .display { font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif; font-weight: 500; letter-spacing: -0.01em; }
     .rustic .script { font-family: 'Caveat', 'Marker Felt', cursive; }
@@ -247,7 +270,11 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-sitebar { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; padding: 0 20px; background: #152821; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 14px; }
     .rustic-sitebar a { color: #f0e6d3; text-decoration: none; padding: 12px 0; }
     .rustic-sitebar a:hover, .rustic-sitebar a:focus-visible { color: #e8b75a; }
-    .rustic-sitebar a:focus-visible { outline: 2px solid #e8b75a; outline-offset: 2px; }
+    .rustic-sitebar a:focus-visible, .rustic-sitebar button:focus-visible { outline: 2px solid #e8b75a; outline-offset: 2px; }
+    .rustic-sitebar-right { display: flex; align-items: center; gap: 18px; }
+    .rustic-theme { font: inherit; color: #f0e6d3; background: none; border: 1px solid rgba(240,230,211,0.45); border-radius: 100px; padding: 6px 14px; min-height: 36px; cursor: pointer; }
+    .rustic-theme:hover { color: #e8b75a; border-color: #e8b75a; }
+    @media (pointer: coarse) { .rustic-theme { min-height: 44px; } }
 
     /* Book controls */
     .rustic-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
@@ -367,6 +394,13 @@ if (!document.getElementById('rustic-styles')) {
     @media print {
       @page { margin: 0.6in; }
       .rustic { background: white !important; color: black !important; }
+      /* Always print on paper, whichever theme is on screen */
+      .rustic.hearth {
+        --paper: #f3ead8; --paper-2: #ead9bd; --paper-deep: #e2cfae;
+        --ink: #2b1e14; --ink-soft: #5a4630; --ink-mute: #6b553b;
+        --terracotta: #a3411e; --terracotta-deep: #853316;
+        --line: #c9b48d; --line-strong: #9a8360; --line-soft: rgba(139, 108, 61, 0.22);
+      }
       .rustic .no-print { display: none !important; }
       .rustic .rustic-print-only { display: block; }
       .rustic .thumb { max-height: 2.5in; }
@@ -413,13 +447,15 @@ const RIcon = {
 // ─────────────────────────────────────────────────────────────
 //  RUSTIC APP
 // ─────────────────────────────────────────────────────────────
-// ─── Shareable recipe URLs: /cookbook/<recipe-id> ────────────
-// GitHub Pages has no rewrites, so a direct visit to /cookbook/<id> lands on
-// the root 404.html, which forwards to /cookbook/?r=<id>. The app then puts
-// the clean path back in the address bar.
+// ─── Shareable recipe URLs: /cookbook/<recipe-id>/ ───────────
+// Each recipe has a generated page at cookbook/<id>/index.html (a copy of the
+// book's page carrying that recipe's link-preview tags; see
+// tools/cookbook-pages.cjs), so a shared link answers 200 and chat apps can show
+// a preview. A recipe without a page yet still works: /cookbook/<id> lands on
+// the root 404.html, which forwards to /cookbook/?r=<id>.
 const COOKBOOK_BASE = '/cookbook/';
-const BOOK_TITLE = document.title;
-const recipePath = (id) => COOKBOOK_BASE + (id || '');
+const BOOK_TITLE = 'The Family Cookbook';
+const recipePath = (id) => COOKBOOK_BASE + (id ? id + '/' : '');
 const recipeById = (id) => RECIPES.find(r => r.id === id);
 function recipeIdFromLocation() {
   const fromQuery = new URLSearchParams(location.search).get('r');
@@ -455,6 +491,13 @@ function RusticApp() {
   const [checkedIng, setCheckedIng] = useLocalState('rustic:checkedIng', {});
   const [checkedSteps, setCheckedSteps] = useLocalState('rustic:checkedSteps', {});
   const homeScroll = React.useRef(0);
+  // Paper is the default; the reader's choice is kept in this browser. Never switched automatically.
+  const [theme, setTheme] = useLocalState('rustic:theme', 'paper');
+  const hearth = theme === 'hearth';
+  React.useEffect(() => {
+    // The page behind the app (overscroll, short screens) follows the theme too.
+    document.body.style.background = hearth ? '#1b1713' : '';
+  }, [hearth]);
 
   const activeRecipe = recipeById(activeId);
   const filters = { query, tags: selectedTags, category, favoritesOnly, favorites };
@@ -509,14 +552,20 @@ function RusticApp() {
   };
 
   return (
-    <div className="rustic" style={{ minHeight: '100%', width: '100%' }}>
+    <div className={'rustic' + (hearth ? ' hearth' : '')} style={{ minHeight: '100%', width: '100%' }}>
       {view !== 'cook' && (
         <nav className="rustic-sitebar no-print" aria-label="Chase's House">
           <a href="/">← Chase's House</a>
-          <a href={recipePath(null)} aria-current={view === 'home' ? 'page' : undefined}
-            onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); if (view !== 'home') goHome(); }}>
-            The Family Cookbook
-          </a>
+          <div className="rustic-sitebar-right">
+            <a href={recipePath(null)} aria-current={view === 'home' ? 'page' : undefined}
+              onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); if (view !== 'home') goHome(); }}>
+              The Family Cookbook
+            </a>
+            <button className="rustic-theme" aria-pressed={hearth} onClick={() => setTheme(hearth ? 'paper' : 'hearth')}
+              title={hearth ? 'Switch to the light paper theme' : 'Switch to the dark hearth theme'}>
+              {hearth ? 'light' : 'dark'}
+            </button>
+          </div>
         </nav>
       )}
       {view === 'home' && (
@@ -757,8 +806,7 @@ function RusticIngredientList({ recipe, servings, checked, toggle }) {
   return (
     <ul className="rustic-ingredients" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
       {recipe.ingredients.map((ing, i) => {
-        const quantity = ing.amount == null ? '' : formatAmount(ing.amount * (servings / recipe.baseServings));
-        const amount = [quantity, ing.unit].filter(Boolean).join(' ');
+        const amount = quantityText(ing, servings, recipe.baseServings);
         return (
           <li key={i} style={{ borderBottom: '1px dotted var(--line-soft)' }}>
             <label className="rustic-ing">

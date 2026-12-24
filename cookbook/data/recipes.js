@@ -1,8 +1,8 @@
 // Family recipes — authored as structured data so we can scale servings,
 // filter by ingredient tags, and search title/author/ingredients.
 //
-// Amounts are stored as normalized per-serving values. The base recipe
-// assumes `baseServings` servings; displayed amounts = amount * (servings / baseServings).
+// Amounts are for the whole recipe as written, which serves
+// `baseServings`; displayed amounts = amount * (servings / baseServings).
 //
 // Each step's text can contain {i:N} tokens referencing ingredient indices —
 // those tokens render the scaled amount + name inline when displayed.
@@ -66,25 +66,25 @@ const RECIPES = [
     tags: ['beef', 'pasta', 'cheese', 'tomato', 'onion', 'garlic'],
     photo: 'https://images.unsplash.com/photo-1709429790175-b02bb1b19207?w=1200&q=80&auto=format',
     ingredients: [
-      { amount: 0.2, unit: 'medium',   name: 'onion, finely chopped' },
-      { amount: 0.2, unit: 'clove',    name: 'garlic, minced' },
-      { amount: 0.6, unit: 'lb',       name: 'lean ground beef' },
-      { amount: 0.2, unit: 'tsp',      name: 'oregano' },
-      { amount: 0.2, unit: 'tsp',      name: 'basil' },
-      { amount: 0.2, unit: 'pinch',    name: 'garlic salt (to taste)' },
-      { amount: 0.4, unit: 'lg can',   name: 'tomato paste' },
-      { amount: 0.4, unit: 'lg can',   name: 'tomato sauce' },
-      { amount: 0.2, unit: 'can',      name: 'water (more if needed)' },
-      { amount: 0.2, unit: 'tsp',      name: 'sugar' },
-      { amount: 0.2, unit: 'tsp',      name: 'salt' },
-      { amount: 0.1, unit: 'tsp',      name: 'black pepper' },
-      { amount: 0.4, unit: 'tbsp',     name: 'olive oil' },
-      { amount: 0.6, unit: 'lb',       name: 'ricotta cheese' },
-      { amount: 0.8, unit: '',         name: 'eggs' },
-      { amount: 0.2, unit: 'tsp',      name: 'parsley flakes' },
-      { amount: 0.4, unit: 'lb',       name: 'scamorza (mozzarella), grated' },
-      { amount: 0.1, unit: 'cup',      name: 'Romano cheese (to taste)' },
-      { amount: 0.2, unit: 'lb',       name: 'lasagna noodles' },
+      { amount: 1, unit: 'medium',   name: 'onion, finely chopped' },
+      { amount: 1, unit: 'clove',    name: 'garlic, minced' },
+      { amount: 3, unit: 'lb',       name: 'lean ground beef' },
+      { amount: 1, unit: 'tsp',      name: 'oregano' },
+      { amount: 1, unit: 'tsp',      name: 'basil' },
+      { amount: 1, unit: 'pinch',    name: 'garlic salt (to taste)' },
+      { amount: 2, unit: 'lg can',   name: 'tomato paste' },
+      { amount: 2, unit: 'lg can',   name: 'tomato sauce' },
+      { amount: 1, unit: 'can',      name: 'water (more if needed)' },
+      { amount: 1, unit: 'tsp',      name: 'sugar' },
+      { amount: 1, unit: 'tsp',      name: 'salt' },
+      { amount: 0.5, unit: 'tsp',      name: 'black pepper' },
+      { amount: 2, unit: 'tbsp',     name: 'olive oil' },
+      { amount: 3, unit: 'lb',       name: 'ricotta cheese' },
+      { amount: 4, unit: '',         name: 'eggs' },
+      { amount: 1, unit: 'tsp',      name: 'parsley flakes' },
+      { amount: 2, unit: 'lb',       name: 'scamorza (mozzarella), grated' },
+      { amount: 0.5, unit: 'cup',      name: 'Romano cheese (to taste)' },
+      { amount: 1, unit: 'lb',       name: 'lasagna noodles' },
     ],
     steps: [
       { title: 'Start the sauce',     text: 'In a heavy sauce pot, brown {i:0} and {i:1} in {i:12}. Cook until you smell the garlic.' },

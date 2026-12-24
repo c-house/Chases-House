@@ -43,14 +43,28 @@ function scaledIngredient(ing, servings, baseServings) {
   return { ...ing, amount: ing.amount * factor };
 }
 
+// Count units take an "s" above one ("2 cups", "3 cloves"); abbreviations and
+// sizes do not ("2 tbsp", "2 lb", "2 medium"). Only the unit's last word changes,
+// so "28 oz can" becomes "28 oz cans".
+const PLURAL_UNITS = { cup: 'cups', clove: 'cloves', sprig: 'sprigs', can: 'cans', slice: 'slices', stick: 'sticks', pinch: 'pinches', head: 'heads', package: 'packages', jar: 'jars', bunch: 'bunches', dash: 'dashes', piece: 'pieces' };
+function unitFor(unit, amount) {
+  if (!unit || !(amount > 1)) return unit || '';
+  const words = unit.split(' ');
+  const last = words[words.length - 1];
+  if (PLURAL_UNITS[last]) words[words.length - 1] = PLURAL_UNITS[last];
+  return words.join(' ');
+}
+
+// The amount and unit of one ingredient at a serving count: "3½ cups", "½ tsp", or "".
+function quantityText(ing, servings, baseServings) {
+  if (ing.amount == null) return ing.unit || '';
+  const amount = scaledIngredient(ing, servings, baseServings).amount;
+  return [formatAmount(amount), unitFor(ing.unit, amount)].filter(Boolean).join(' ');
+}
+
 // Format one ingredient as "3½ cups flour".
 function ingredientLine(ing, servings, baseServings) {
-  const scaled = scaledIngredient(ing, servings, baseServings);
-  const amt = formatAmount(scaled.amount);
-  const parts = [amt];
-  if (ing.unit) parts.push(ing.unit);
-  parts.push(ing.name);
-  return parts.filter(Boolean).join(' ');
+  return [quantityText(ing, servings, baseServings), ing.name].filter(Boolean).join(' ');
 }
 
 // Replace {i:N} tokens in step text with scaled ingredient lines.
@@ -144,6 +158,7 @@ window.RLib = {
   formatAmount,
   formatMinutes,
   scaledIngredient,
+  quantityText,
   ingredientLine,
   renderStepText,
   matchesSearch,

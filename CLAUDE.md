@@ -49,6 +49,7 @@
 python -m http.server 3030    # Local dev server (from repo root) — port 3030, see Reserved Dev Ports
 npx serve -p 3030             # Alternative dev server
 node --check <file>.js        # JS syntax validation
+node tools/cookbook-pages.cjs # Regenerate the per-recipe link-preview pages after adding or editing a recipe (--check to verify)
 ```
 
 - **Firebase (anonymous auth + RTDB writes) only works from allowlisted referrers** — the dev port `localhost:3030` and `chases.house/*` (ADR-017 API-key HTTP-referrer restriction; the legacy `localhost:3003` is still allowlisted too). A dev server on any *other* port throws `auth/requests-from-referer-http://localhost:<port>-are-blocked` at the gateway — it reads like a rules/`PERMISSION_DENIED` denial but is not. Serve dev on **3030**, or run the write from the live site (`chases.house`).
