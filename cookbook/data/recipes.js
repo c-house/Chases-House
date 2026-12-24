@@ -1,8 +1,8 @@
 // Family recipes — authored as structured data so we can scale servings,
 // filter by ingredient tags, and search title/author/ingredients.
 //
-// Amounts are stored as normalized per-serving values. The base recipe
-// assumes `baseServings` servings; displayed amounts = amount * (servings / baseServings).
+// Amounts are for the whole recipe as written, which serves
+// `baseServings`; displayed amounts = amount * (servings / baseServings).
 //
 // Each step's text can contain {i:N} tokens referencing ingredient indices —
 // those tokens render the scaled amount + name inline when displayed.
@@ -61,30 +61,30 @@ const RECIPES = [
     difficulty: 'Medium',
     prepMin: 30,
     cookMin: 90,
-    baseServings: 5,
+    baseServings: 12,
     rating: 4.9,
     tags: ['beef', 'pasta', 'cheese', 'tomato', 'onion', 'garlic'],
     photo: 'https://images.unsplash.com/photo-1709429790175-b02bb1b19207?w=1200&q=80&auto=format',
     ingredients: [
-      { amount: 0.2, unit: 'medium',   name: 'onion, finely chopped' },
-      { amount: 0.2, unit: 'clove',    name: 'garlic, minced' },
-      { amount: 0.6, unit: 'lb',       name: 'lean ground beef' },
-      { amount: 0.2, unit: 'tsp',      name: 'oregano' },
-      { amount: 0.2, unit: 'tsp',      name: 'basil' },
-      { amount: 0.2, unit: 'pinch',    name: 'garlic salt (to taste)' },
-      { amount: 0.4, unit: 'lg can',   name: 'tomato paste' },
-      { amount: 0.4, unit: 'lg can',   name: 'tomato sauce' },
-      { amount: 0.2, unit: 'can',      name: 'water (more if needed)' },
-      { amount: 0.2, unit: 'tsp',      name: 'sugar' },
-      { amount: 0.2, unit: 'tsp',      name: 'salt' },
-      { amount: 0.1, unit: 'tsp',      name: 'black pepper' },
-      { amount: 0.4, unit: 'tbsp',     name: 'olive oil' },
-      { amount: 0.6, unit: 'lb',       name: 'ricotta cheese' },
-      { amount: 0.8, unit: '',         name: 'eggs' },
-      { amount: 0.2, unit: 'tsp',      name: 'parsley flakes' },
-      { amount: 0.4, unit: 'lb',       name: 'scamorza (mozzarella), grated' },
-      { amount: 0.1, unit: 'cup',      name: 'Romano cheese (to taste)' },
-      { amount: 0.2, unit: 'lb',       name: 'lasagna noodles' },
+      { amount: 1, unit: 'medium',   name: 'onion, finely chopped' },
+      { amount: 1, unit: 'clove',    name: 'garlic, minced' },
+      { amount: 3, unit: 'lb',       name: 'lean ground beef' },
+      { amount: 1, unit: 'tsp',      name: 'oregano' },
+      { amount: 1, unit: 'tsp',      name: 'basil' },
+      { amount: 1, unit: 'pinch',    name: 'garlic salt (to taste)' },
+      { amount: 2, unit: 'lg can',   name: 'tomato paste' },
+      { amount: 2, unit: 'lg can',   name: 'tomato sauce' },
+      { amount: 1, unit: 'can',      name: 'water (more if needed)' },
+      { amount: 1, unit: 'tsp',      name: 'sugar' },
+      { amount: 1, unit: 'tsp',      name: 'salt' },
+      { amount: 0.5, unit: 'tsp',      name: 'black pepper' },
+      { amount: 2, unit: 'tbsp',     name: 'olive oil' },
+      { amount: 3, unit: 'lb',       name: 'ricotta cheese' },
+      { amount: 4, unit: '',         name: 'eggs' },
+      { amount: 1, unit: 'tsp',      name: 'parsley flakes' },
+      { amount: 2, unit: 'lb',       name: 'scamorza (mozzarella), grated' },
+      { amount: 0.5, unit: 'cup',      name: 'Romano cheese (to taste)' },
+      { amount: 1, unit: 'lb',       name: 'lasagna noodles' },
     ],
     steps: [
       { title: 'Start the sauce',     text: 'In a heavy sauce pot, brown {i:0} and {i:1} in {i:12}. Cook until you smell the garlic.' },
@@ -92,10 +92,10 @@ const RECIPES = [
       { title: 'Ricotta filling',     text: 'Mix {i:13} with {i:14} and {i:15}. Set aside.' },
       { title: 'Cook the noodles',    text: 'Cook {i:18} per box directions. Add a little oil to the cooking water so they don\'t stick. Rinse in cold water.' },
       { title: 'Prep the pan',        text: 'Pour a small amount of olive oil into the lasagna pan. Using a paper towel, distribute evenly — corners and sides too.' },
-      { title: 'Layer',               text: 'Noodles, ricotta mix, a little sauce, a sprinkle of {i:17}, and a layer of {i:16}. Repeat until the dish is filled to one inch from the top.' },
+      { title: 'Layer',               text: 'Noodles, ricotta mix, a little sauce, a sprinkle of Romano, and a layer of mozzarella. Repeat until the dish is filled to one inch from the top. Split the {i:17} and the {i:16} between the layers, keeping some mozzarella for the top.' },
       { title: 'Bake',                text: 'Bake at 350°F for one hour. Uncovered the first 15 minutes, covered for the remaining 45.' },
     ],
-    notes: 'The original recipe lists salt, pepper, and Romano "to taste" — reasonable starting values here so the scaler works. Adjust to your preference.',
+    notes: 'The original recipe lists salt, pepper, and Romano "to taste" — reasonable starting values here so the scaler works. Adjust to your preference. It gives no yield; with 3 lb of beef and 3 lb of ricotta this is a big batch, about 12 servings (an estimate).',
   },
 
   // ──────────────────────────────────────────────────────────────
@@ -733,7 +733,7 @@ const RECIPES = [
       { title: 'Yorkshire pudding', text: 'Mix {i:5}, {i:6}, {i:7}, and {i:8} into a batter. Heat a pan, spoon in {i:9}, and pour in the pudding batter. Bake 10 minutes.' },
       { title: 'Gravy',             text: 'Skim the fat from the broth, then add water to the broth to measure 2 cups. Shake {i:10} with {i:11}, stir it into the broth, and heat to boiling.' },
     ],
-    notes: 'Transcribed from Mom\'s handwritten page, pictured below. Her page gives no oven temperature for the Yorkshire pudding and no weight for the London broil, and it never says to mix the batter — that step is implied. "8 small pot" is read as potatoes. The 2 cups of broth for the gravy is her measure for the full recipe and does not scale with servings. She also jotted a smaller gravy ratio between the two recipes: 2 tablespoons drippings (fat and juices), 2 tablespoons flour, and 1 cup liquid (meat juices, broth, and water).',
+    notes: 'Transcribed from Mom\'s handwritten page, pictured below. Her page gives one oven temperature, 325°, written with the London broil ("Cook 325° at 2½ hrs"). The Yorkshire pudding lines say only "bake 10 minutes", with no temperature of their own. The page gives no weight for the London broil, and it never says to mix the batter — that step is implied. "8 small pot" is read as potatoes. The 2 cups of broth for the gravy is her measure for the full recipe and does not scale with servings. She also jotted a smaller gravy ratio between the two recipes: 2 tablespoons drippings (fat and juices), 2 tablespoons flour, and 1 cup liquid (meat juices, broth, and water).',
   },
 
   // ──────────────────────────────────────────────────────────────
