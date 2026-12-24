@@ -247,7 +247,8 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-recipe-title { font-size: 64px; line-height: 1.02; margin: 0 0 14px; font-weight: 500; text-wrap: balance; }
     .rustic-hero { aspect-ratio: 16 / 7; background-size: cover; background-position: center; margin-bottom: 36px; box-shadow: 0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04); }
     .rustic-recipe-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 56px; }
-    .rustic-sticky { position: sticky; top: 20px; }
+    /* Sticky beside the directions, but never taller than the screen: the list scrolls on its own */
+    .rustic-sticky { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; overscroll-behavior: contain; }
     .rustic-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
     .rustic-step { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; padding: 18px 0; }
     .rustic-step-num { font-size: 42px; }
@@ -282,6 +283,13 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-search:focus-within { border-bottom-color: var(--terracotta); }
     .rustic-clear { font-family: inherit; background: none; border: none; cursor: pointer; color: var(--terracotta); font-size: 14px; font-style: italic; padding: 8px 4px; }
     .rustic-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line-soft); margin-bottom: 20px; }
+    .rustic-time { display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 12px !important; }
+    .rustic-time select { font: inherit; color: inherit; background: transparent; border: none; padding: 4px 0; cursor: pointer; text-transform: lowercase; align-self: stretch; }
+    .rustic-time.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .rustic-time select option { color: #2b1e14; background: #f3ead8; }
+    .rustic-share-fallback { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 12px; background: var(--paper-2); }
+    .rustic-share-fallback input { flex: 1 1 220px; font-size: 15px; }
+    .rustic-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .rustic-tab .count { margin-left: 6px; font-size: 12px; letter-spacing: 0; opacity: 0.85; }
     .rustic-filters { margin-bottom: 24px; padding: 16px 18px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
     .rustic-result-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 24px; font-size: 15px; color: var(--ink-soft); }
@@ -336,8 +344,9 @@ if (!document.getElementById('rustic-styles')) {
 
     .rustic-card-link { color: inherit; text-decoration: none; }
     .rustic-card-link:focus-visible, .rustic button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
-    .rustic-fav { background: none; border: none; cursor: pointer; padding: 0; }
+    .rustic-fav { background: none; border: none; cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
     .rustic-cook-dot { flex: 1; height: 10px; border: 1.5px solid var(--ink); cursor: pointer; padding: 0; border-radius: 2px; position: relative; }
+    .rustic-cook-dot[aria-current] { outline: 2px solid var(--ink); outline-offset: 3px; }
     .rustic-cook-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
     /* Tablets and small laptops: one column, ingredients above the directions */
@@ -360,6 +369,9 @@ if (!document.getElementById('rustic-styles')) {
       .rustic-tab { padding: 13px 0; }
       .rustic-stepper button { min-width: 44px; min-height: 44px; }
       .rustic-checkbox, .rustic-fav, .rustic-cook-dot { position: relative; }
+      .rustic-fav { min-width: 44px; min-height: 44px; margin: -10px -8px -10px 0; }
+      .rustic-fav::after { display: none; }
+
       .rustic-fav::after { content: ''; position: absolute; inset: -12px; }
       /* 8px, not 12: ingredient rows are about 39px tall, and a taller hit area would overlap the next row's */
       .rustic-checkbox::after { content: ''; position: absolute; inset: -8px; }
@@ -375,6 +387,8 @@ if (!document.getElementById('rustic-styles')) {
       /* One scrolling row of categories, so the recipes start sooner */
       .rustic-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px; }
       .rustic-tabs::-webkit-scrollbar { display: none; }
+      /* A fade at the right edge says the row scrolls */
+      .rustic-tabs { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
       .rustic-tab { white-space: nowrap; flex-shrink: 0; margin-right: 22px; }
       .rustic-menu { padding: 16px; margin-bottom: 36px; }
       .rustic-cook-footer .rustic-btn { padding: 0 16px; }
@@ -477,20 +491,30 @@ const ALL_TAGS = [...new Set([...TAG_GROUPS.flatMap(g => g.tags), ...RECIPES.fla
 // ─────────────────────────────────────────────────────────────
 //  RUSTIC APP
 // ─────────────────────────────────────────────────────────────
+// The book's filters live in its history entry too, so they survive leaving the
+// cookbook (to the site home, say) and coming back with Back.
+const savedFilters = (history.state && history.state.filters) || {};
+// Remember where the reader was on the page in the current history entry.
+const rememberScroll = () => history.replaceState({ ...(history.state || {}), scroll: window.scrollY }, '');
+
 function RusticApp() {
   const [activeId, setActiveId] = React.useState(recipeIdFromLocation);
   const [view, setView] = React.useState(() => viewFor(activeId)); // 'home' | 'recipe' | 'cook'
-  const [query, setQuery] = React.useState('');
-  const [selectedTags, setSelectedTags] = React.useState([]);
-  const [favoritesOnly, setFavoritesOnly] = React.useState(false);
-  const [category, setCategory] = React.useState('All');
+  const [query, setQuery] = React.useState(savedFilters.query || '');
+  const [selectedTags, setSelectedTags] = React.useState(savedFilters.tags || []);
+  const [favoritesOnly, setFavoritesOnly] = React.useState(!!savedFilters.favoritesOnly);
+  const [category, setCategory] = React.useState(savedFilters.category || 'All');
+  const [maxMinutes, setMaxMinutes] = React.useState(savedFilters.maxMinutes || 0);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [openMenus, setOpenMenus] = React.useState({});
   const [favorites, setFavorites] = useLocalState('rustic:favorites', {});
   const [notes, setNotes] = useLocalState('rustic:notes', {});
   const [servingsMap, setServingsMap] = useLocalState('rustic:servings', {});
   const [checkedIng, setCheckedIng] = useLocalState('rustic:checkedIng', {});
   const [checkedSteps, setCheckedSteps] = useLocalState('rustic:checkedSteps', {});
-  const homeScroll = React.useRef(0);
+  // Where to scroll once the next view renders: the saved spot on Back/Forward, the top otherwise.
+  const pendingScroll = React.useRef((history.state && history.state.scroll) || 0);
+  const routed = React.useRef(false);
   // Paper is the default; the reader's choice is kept in this browser. Never switched automatically.
   const [theme, setTheme] = useLocalState('rustic:theme', 'paper');
   const hearth = theme === 'hearth';
@@ -500,12 +524,18 @@ function RusticApp() {
   }, [hearth]);
 
   const activeRecipe = recipeById(activeId);
-  const filters = { query, tags: selectedTags, category, favoritesOnly, favorites };
+  const filters = { query, tags: selectedTags, category, favoritesOnly, favorites, maxMinutes };
   const filtered = filterRecipes(RECIPES, filters);
   // Everything but the category, so each tab can say how many it would show.
   const categoryPool = filterRecipes(RECIPES, { ...filters, category: 'All' });
-  const filtering = !!query.trim() || selectedTags.length > 0 || favoritesOnly || category !== 'All';
-  const clearFilters = () => { setQuery(''); setSelectedTags([]); setFavoritesOnly(false); setCategory('All'); };
+  const filtering = !!query.trim() || selectedTags.length > 0 || favoritesOnly || category !== 'All' || maxMinutes > 0;
+  const clearFilters = () => { setQuery(''); setSelectedTags([]); setFavoritesOnly(false); setCategory('All'); setMaxMinutes(0); };
+  const savedCount = Object.values(favorites).filter(Boolean).length;
+  React.useEffect(() => {
+    if (view !== 'home') return;
+    const keep = { query, tags: selectedTags, category, favoritesOnly, maxMinutes };
+    history.replaceState({ ...(history.state || {}), filters: keep }, '');
+  }, [view, query, selectedTags, category, favoritesOnly, maxMinutes]);
 
   const toggleTag = (t) => setSelectedTags(s => s.includes(t) ? s.filter(x => x !== t) : [...s, t]);
   const toggleFav = (id) => setFavorites(f => ({ ...f, [id]: !f[id] }));
@@ -513,30 +543,40 @@ function RusticApp() {
 
   // ── Navigation: the address bar is the source of truth ──
   const sync = () => { const id = recipeIdFromLocation(); setActiveId(id); setView(viewFor(id)); };
-  const openRecipe = (id) => {
-    if (view === 'home') homeScroll.current = window.scrollY;
-    history.pushState({ fromBook: view === 'home' }, '', recipePath(id));
+  // Every move forward saves the scroll position in the entry being left, so Back returns to it.
+  const go = (state, id) => {
+    rememberScroll();
+    history.pushState(state, '', recipePath(id));
+    pendingScroll.current = 0;
     sync();
   };
+  const openRecipe = (id) => go({ fromBook: view === 'home' }, id);
   const goHome = () => {
     // Came from the book: step back to it, so its scroll position and filters are as they were left.
     if (history.state && history.state.fromBook) { history.back(); return; }
-    homeScroll.current = 0;
-    history.pushState(null, '', recipePath(null));
-    sync();
+    go(null, null);
   };
-  const startCook = () => { history.pushState({ cook: true }, '', recipePath(activeId)); sync(); };
+  const startCook = () => go({ cook: true }, activeId);
   const exitCook = () => history.back();
 
   React.useEffect(() => {
     history.scrollRestoration = 'manual';
     // Normalise ?r=<id>, unknown ids and /index.html to the clean path.
     history.replaceState(history.state, '', recipePath(recipeIdFromLocation()));
-    window.addEventListener('popstate', sync);
-    return () => window.removeEventListener('popstate', sync);
+    const onPop = () => { pendingScroll.current = (history.state && history.state.scroll) || 0; sync(); };
+    window.addEventListener('popstate', onPop);
+    // Leaving the cookbook for another page: keep the spot for when Back brings the reader here.
+    window.addEventListener('pagehide', rememberScroll);
+    return () => { window.removeEventListener('popstate', onPop); window.removeEventListener('pagehide', rememberScroll); };
   }, []);
-  React.useEffect(() => {
-    window.scrollTo(0, view === 'home' ? homeScroll.current : 0);
+  // A layout effect runs after the new view is in the DOM and before it is painted, so the
+  // reader never sees the wrong spot. (A requestAnimationFrame here was skipped after Back.)
+  React.useLayoutEffect(() => {
+    const y = pendingScroll.current;
+    window.scrollTo(0, y);
+    // After an in-app move to a recipe, start keyboard and screen-reader focus at its title.
+    if (routed.current && view === 'recipe' && y === 0) document.querySelector('.rustic-recipe-title')?.focus({ preventScroll: true });
+    routed.current = true;
   }, [view, activeId]);
   React.useEffect(() => {
     document.title = activeRecipe ? `${activeRecipe.title} · ${BOOK_TITLE}` : BOOK_TITLE;
@@ -573,8 +613,10 @@ function RusticApp() {
           query={query} setQuery={setQuery}
           selectedTags={selectedTags} toggleTag={toggleTag} clearTags={() => setSelectedTags([])}
           category={category} setCategory={setCategory} categoryPool={categoryPool}
-          favoritesOnly={favoritesOnly} setFavoritesOnly={setFavoritesOnly}
+          favoritesOnly={favoritesOnly} setFavoritesOnly={setFavoritesOnly} savedCount={savedCount}
+          maxMinutes={maxMinutes} setMaxMinutes={setMaxMinutes}
           filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen}
+          openMenus={openMenus} setOpenMenus={setOpenMenus}
           filtering={filtering} clearFilters={clearFilters}
           recipes={filtered}
           favorites={favorites} toggleFav={toggleFav}
@@ -593,7 +635,7 @@ function RusticApp() {
           setServings={(n) => setServingsMap(m => ({ ...m, [activeRecipe.id]: n }))}
           note={notes[activeRecipe.id] || ''}
           setNote={(v) => setNotes(n => ({ ...n, [activeRecipe.id]: v }))}
-          checkedIng={ingChecks} toggleIng={toggleIng}
+          checkedIng={ingChecks} checkedSteps={stepChecks} toggleIng={toggleIng}
           resetChecks={resetChecks}
         />
       )}
@@ -613,7 +655,10 @@ function RusticApp() {
 }
 
 // ─── Home / Browse ───────────────────────────────────────────
-function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, category, setCategory, categoryPool, favoritesOnly, setFavoritesOnly, filtersOpen, setFiltersOpen, filtering, clearFilters, recipes, favorites, toggleFav, onOpen }) {
+// Total-time choices for the time filter; 0 means any time.
+const TIME_LIMITS = [[0, 'any time'], [30, 'under 30 min'], [60, 'under 1 hr'], [120, 'under 2 hr']];
+
+function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, category, setCategory, categoryPool, favoritesOnly, setFavoritesOnly, savedCount, maxMinutes, setMaxMinutes, filtersOpen, setFiltersOpen, openMenus, setOpenMenus, filtering, clearFilters, recipes, favorites, toggleFav, onOpen }) {
   const grouped = groupByCategory(recipes);
   // Chip counts answer "how many would I get", so they follow the search and the other filters.
   const counts = tagCounts(recipes);
@@ -659,9 +704,16 @@ function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, categ
           style={{ borderColor: favoritesOnly ? 'var(--burgundy)' : undefined, color: favoritesOnly ? 'var(--burgundy)' : undefined }}
           onClick={() => setFavoritesOnly(v => !v)}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {RIcon.heart(favoritesOnly)} saved
+            {RIcon.heart(favoritesOnly)} saved{savedCount ? ` · ${savedCount}` : ''}
           </span>
         </button>
+        <label className={'rustic-chip rustic-time' + (maxMinutes ? ' active' : '')}>
+          <span className="rustic-visually-hidden">Total time</span>
+          {RIcon.clock()}
+          <select value={maxMinutes} onChange={e => setMaxMinutes(+e.target.value)}>
+            {TIME_LIMITS.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
+          </select>
+        </label>
       </div>
 
       {/* Ingredient filters — closed until asked for, so the recipes start near the top */}
@@ -679,6 +731,9 @@ function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, categ
               </button>
             ))}
           </div>
+          <button className="rustic-btn ghost" style={{ marginTop: 14 }} onClick={() => setFiltersOpen(false)}>
+            show {recipes.length} {recipes.length === 1 ? 'recipe' : 'recipes'}
+          </button>
         </div>
       )}
 
@@ -700,11 +755,12 @@ function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, categ
 
       {/* Menus — dishes that go on the table together */}
       {!filtering && MENUS.map(m => (
-        <details key={m.id} className="rustic-menu">
+        <details key={m.id} className="rustic-menu" open={!!openMenus[m.id]}
+          onToggle={(e) => { const open = e.currentTarget.open; setOpenMenus(o => ({ ...o, [m.id]: open })); }}>
           <summary style={{ cursor: 'pointer' }}>
             <span className="smallcaps" style={{ color: 'var(--terracotta)', marginRight: 12 }}>Menu</span>
             <span className="display" style={{ fontSize: 24, fontStyle: 'italic' }}>{m.title}</span>
-            <span style={{ marginLeft: 10, fontSize: 14, color: 'var(--ink-soft)' }}>{m.courses.reduce((n, c) => n + c.ids.length, 0)} recipes</span>
+            <span style={{ marginLeft: 10, fontSize: 14, color: 'var(--ink-soft)', whiteSpace: 'nowrap' }}>{m.courses.reduce((n, c) => n + c.ids.length, 0)} recipes</span>
           </summary>
           <p style={{ margin: '10px 0 0', fontSize: 15, fontStyle: 'italic', color: 'var(--ink-soft)' }}>{m.blurb}</p>
           <RusticMenuCourses menu={m} onOpen={onOpen} />
@@ -794,6 +850,7 @@ function RusticCard({ recipe, favorite, onFav, onOpen }) {
         <div className="rustic-card-meta">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.clock()} {formatMinutes(recipe.prepMin + recipe.cookMin)}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.users()} serves {recipe.baseServings}</span>
+          {recipe.original && <span style={{ fontStyle: 'italic' }}>original page</span>}
         </div>
       </div>
     </article>
@@ -890,29 +947,47 @@ function RusticCookLog({ recipeId, log }) {
 // ─── Share — the phone's share sheet, or copy the link ───────
 function RusticShareButton({ recipe }) {
   const [status, setStatus] = React.useState('share');
-  const flash = (text) => { setStatus(text); setTimeout(() => setStatus('share'), 2500); };
+  const [manual, setManual] = React.useState(false);
+  const url = location.origin + recipePath(recipe.id);
   const share = async () => {
-    const url = location.origin + recipePath(recipe.id);
     const touch = window.matchMedia('(pointer: coarse)').matches;
     try {
       if (touch && navigator.share) { await navigator.share({ title: recipe.title, text: recipe.blurb, url }); return; }
       await navigator.clipboard.writeText(url);
-      flash('link copied');
+      setStatus('link copied');
+      setTimeout(() => setStatus('share'), 2500);
     } catch (e) {
-      // Closing the share sheet is not a failure; anything else is, and the reader should know.
-      if (!e || e.name !== 'AbortError') flash('copy the address bar');
+      // Closing the share sheet is not a failure; anything else is, so hand over the link to copy by hand.
+      if (!e || e.name !== 'AbortError') setManual(true);
     }
   };
   return (
-    <button className="rustic-btn ghost" onClick={share} title="Copy a link to this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-      {RIcon.share()} <span aria-live="polite">{status}</span>
-    </button>
+    <>
+      <button className="rustic-btn ghost" onClick={share} title="Share or copy a link to this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {RIcon.share()} <span aria-live="polite">{status}</span>
+      </button>
+      {manual && (
+        <div className="rustic-share-fallback">
+          <label htmlFor="rustic-share-url" className="smallcaps" style={{ color: 'var(--ink-mute)' }}>Copy this link</label>
+          <input id="rustic-share-url" className="rustic-input" readOnly value={url} autoFocus onFocus={e => e.target.select()} />
+          <button className="rustic-clear" onClick={() => setManual(false)}>done</button>
+        </div>
+      )}
+    </>
   );
 }
 
 // ─── Recipe detail ───────────────────────────────────────────
-function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, servings, setServings, note, setNote, checkedIng, toggleIng, resetChecks }) {
+function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, servings, setServings, note, setNote, checkedIng, checkedSteps, toggleIng, resetChecks }) {
   const bump = (d) => setServings(Math.max(1, servings + d));
+  const stepsDone = recipe.steps.filter((_, i) => checkedSteps[i]).length;
+  const resumeAt = recipe.steps.findIndex((_, i) => !checkedSteps[i]);
+  const inProgress = stepsDone > 0 && resumeAt >= 0;
+  const showOriginal = (e) => {
+    e.preventDefault();
+    const d = document.getElementById('rustic-original');
+    if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  };
   const scaled = servings !== recipe.baseServings;
   const anyChecked = Object.values(checkedIng).some(Boolean);
   return (
@@ -936,11 +1011,14 @@ function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, ser
       {/* Title, the facts a cook asks first, and the way into cook mode */}
       <header style={{ marginBottom: 32 }}>
         <div className="smallcaps" style={{ color: 'var(--terracotta)', marginBottom: 12 }}>{recipe.category} · {recipe.cuisine}</div>
-        <h1 className="display rustic-recipe-title">{recipe.title}</h1>
+        <h1 className="display rustic-recipe-title" tabIndex={-1}>{recipe.title}</h1>
         <p style={{ fontSize: 18, color: 'var(--ink-soft)', fontStyle: 'italic', margin: '0 0 20px', maxWidth: 640, lineHeight: 1.5, textWrap: 'pretty' }}>{recipe.blurb}</p>
 
         <div style={{ display: 'flex', gap: '8px 24px', fontSize: 15, color: 'var(--ink-soft)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="script" style={{ fontSize: 22, color: 'var(--terracotta)', flexBasis: '100%' }}>— from {recipe.author}</span>
+          <span style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 14px' }}>
+            <span className="script" style={{ fontSize: 22, color: 'var(--terracotta)' }}>— from {recipe.author}</span>
+            {recipe.original && <a className="rustic-link no-print" href="#rustic-original" onClick={showOriginal}>see the original page</a>}
+          </span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {RIcon.clock()} prep {formatMinutes(recipe.prepMin)}{recipe.cookMin > 0 && ` · cook ${formatMinutes(recipe.cookMin)}`}
           </span>
@@ -949,7 +1027,7 @@ function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, ser
         </div>
 
         <button className="rustic-btn terra no-print" onClick={onCook} style={{ marginTop: 24, minHeight: 52, padding: '0 28px', fontSize: 15 }}>
-          Start cooking →
+          {inProgress ? `Resume cooking · step ${resumeAt + 1} of ${recipe.steps.length}` : 'Start cooking'} →
         </button>
       </header>
 
@@ -1032,13 +1110,15 @@ function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, ser
           ))}
 
           {recipe.original && (
-            <details className="rustic-ref no-print" style={{ marginTop: 36 }}>
+            <details id="rustic-original" className="rustic-ref no-print" style={{ marginTop: 36 }}>
               <summary>See the original page</summary>
               <figure className="rustic-ref-body" style={{ margin: 0 }}>
                 <a href={recipe.original} target="_blank" rel="noopener">
                   <img src={recipe.original} alt={recipe.originalCaption || `The original handwritten recipe from ${recipe.author}`} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', boxShadow: '0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04)' }} />
                 </a>
-                <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-soft)', textAlign: 'center' }}>{recipe.originalCaption || `The original — in ${recipe.author}'s hand`}</figcaption>
+                <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-soft)', textAlign: 'center' }}>{recipe.originalCaption || `The original — in ${recipe.author}'s hand`}
+                  <span style={{ display: 'block', fontFamily: 'Lora, Georgia, serif', fontSize: 14, fontStyle: 'italic', marginTop: 4 }}>tap the page to open it full size</span>
+                </figcaption>
               </figure>
             </details>
           )}
@@ -1081,7 +1161,9 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, setStep, check
   const go = (i) => setCurrent(Math.max(0, Math.min(last, i)));
   // Moving forward marks the step done and never un-marks it; moving back changes nothing.
   const next = () => { setStep(current, true); go(current + 1); };
-  const finish = () => { setStep(current, true); onBack(); };
+  // Finishing ends this cook: clear its checks so the next one starts at step 1.
+  const finish = () => { resetChecks(); onBack(); };
+  const [confirmReset, setConfirmReset] = React.useState(false);
 
   // Keep the screen awake while cook mode is open. The browser drops the lock
   // whenever the tab is hidden, so ask again each time it comes back.
@@ -1183,8 +1265,11 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, setStep, check
           )}
         </div>
         {anyChecked && (
-          <button className="rustic-clear" style={{ marginTop: 16 }} onClick={() => { resetChecks(); setCurrent(0); }}>
-            start over — clear every check
+          <button className="rustic-clear" style={{ marginTop: 16 }} onClick={() => {
+            if (!confirmReset) { setConfirmReset(true); setTimeout(() => setConfirmReset(false), 4000); return; }
+            resetChecks(); setCurrent(0); setConfirmReset(false);
+          }}>
+            {confirmReset ? 'tap again to clear every check' : 'start over — clear every check'}
           </button>
         )}
       </main>

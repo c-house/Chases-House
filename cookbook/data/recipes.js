@@ -61,7 +61,7 @@ const RECIPES = [
     difficulty: 'Medium',
     prepMin: 30,
     cookMin: 90,
-    baseServings: 5,
+    baseServings: 12,
     rating: 4.9,
     tags: ['beef', 'pasta', 'cheese', 'tomato', 'onion', 'garlic'],
     photo: 'https://images.unsplash.com/photo-1709429790175-b02bb1b19207?w=1200&q=80&auto=format',
@@ -92,10 +92,10 @@ const RECIPES = [
       { title: 'Ricotta filling',     text: 'Mix {i:13} with {i:14} and {i:15}. Set aside.' },
       { title: 'Cook the noodles',    text: 'Cook {i:18} per box directions. Add a little oil to the cooking water so they don\'t stick. Rinse in cold water.' },
       { title: 'Prep the pan',        text: 'Pour a small amount of olive oil into the lasagna pan. Using a paper towel, distribute evenly — corners and sides too.' },
-      { title: 'Layer',               text: 'Noodles, ricotta mix, a little sauce, a sprinkle of {i:17}, and a layer of {i:16}. Repeat until the dish is filled to one inch from the top.' },
+      { title: 'Layer',               text: 'Noodles, ricotta mix, a little sauce, a sprinkle of Romano, and a layer of mozzarella. Repeat until the dish is filled to one inch from the top. Split the {i:17} and the {i:16} between the layers, keeping some mozzarella for the top.' },
       { title: 'Bake',                text: 'Bake at 350°F for one hour. Uncovered the first 15 minutes, covered for the remaining 45.' },
     ],
-    notes: 'The original recipe lists salt, pepper, and Romano "to taste" — reasonable starting values here so the scaler works. Adjust to your preference.',
+    notes: 'The original recipe lists salt, pepper, and Romano "to taste" — reasonable starting values here so the scaler works. Adjust to your preference. It gives no yield; with 3 lb of beef and 3 lb of ricotta this is a big batch, about 12 servings (an estimate).',
   },
 
   // ──────────────────────────────────────────────────────────────

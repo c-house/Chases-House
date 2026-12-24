@@ -111,9 +111,10 @@ function matchesTags(recipe, selectedTags) {
   return selectedTags.every(t => recipe.tags.includes(t));
 }
 
-function filterRecipes(recipes, { query, tags, category, favoritesOnly, favorites }) {
+function filterRecipes(recipes, { query, tags, category, favoritesOnly, favorites, maxMinutes }) {
   return recipes.filter(r => {
     if (category && category !== 'All' && r.category !== category) return false;
+    if (maxMinutes && r.prepMin + r.cookMin > maxMinutes) return false;
     if (favoritesOnly && !(favorites && favorites[r.id])) return false;
     if (!matchesTags(r, tags)) return false;
     if (!matchesSearch(r, query)) return false;
