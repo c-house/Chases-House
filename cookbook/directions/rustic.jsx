@@ -12,8 +12,8 @@
 // collide with the other direction file. The IIFE gives each file its
 // own scope; we expose only what's needed via window at the end.
 (function () {
-const { RECIPES, TAG_GROUPS, RLib } = window;
-const { formatAmount, renderStepText, ingredientLine, filterRecipes, groupByCategory, useLocalState, tagCounts } = RLib;
+const { RECIPES, TAG_GROUPS, CATEGORIES, MENUS, RLib } = window;
+const { formatAmount, formatMinutes, renderStepText, filterRecipes, groupByCategory, useLocalState, tagCounts } = RLib;
 
 // ─── Inject rustic CSS once ──────────────────────────────────
 if (!document.getElementById('rustic-styles')) {
@@ -26,13 +26,15 @@ if (!document.getElementById('rustic-styles')) {
       --paper-deep: #e2cfae;
       --ink: #2b1e14;
       --ink-soft: #5a4630;
-      --ink-mute: #8a7354;
-      --terracotta: #b8502a;
-      --terracotta-deep: #8c3a1e;
+      /* Darkened 2026-12-21 so small text passes 4.5:1 on paper (ink-mute 5.7, terracotta 5.4) */
+      --ink-mute: #6b553b;
+      --terracotta: #a3411e;
+      --terracotta-deep: #853316;
       --olive: #5e6b3a;
       --burgundy: #6b2736;
       --gold: #c08a2e;
       --line: #c9b48d;
+      --line-strong: #9a8360; /* borders of controls: 3:1 on paper */
       --line-soft: rgba(139, 108, 61, 0.22);
       color: var(--ink);
       font-family: 'Lora', 'Iowan Old Style', Georgia, serif;
@@ -48,6 +50,7 @@ if (!document.getElementById('rustic-styles')) {
     .rustic .script { font-family: 'Caveat', 'Marker Felt', cursive; }
     .rustic .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
     .rustic .smallcaps { font-family: 'Cormorant Garamond', serif; text-transform: uppercase; letter-spacing: 0.24em; font-weight: 600; }
+    .rustic .smallcaps { font-size: 12px; }
     .rustic .pull { text-shadow: 0 1px 0 rgba(255,255,255,0.4); }
 
     .rustic-btn {
@@ -75,7 +78,7 @@ if (!document.getElementById('rustic-styles')) {
       font-family: inherit; font-size: 12px;
       padding: 6px 12px 7px;
       background: transparent;
-      border: 1px solid var(--line);
+      border: 1px solid var(--line-strong);
       color: var(--ink-soft);
       border-radius: 100px;
       cursor: pointer;
@@ -85,7 +88,7 @@ if (!document.getElementById('rustic-styles')) {
     }
     .rustic-chip:hover { background: var(--paper-2); color: var(--ink); }
     .rustic-chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .rustic-chip .count { margin-left: 6px; opacity: 0.55; font-size: 10px; }
+    .rustic-chip .count { margin-left: 6px; opacity: 0.85; font-size: 12px; }
 
     .rustic-input {
       font-family: inherit; font-size: 16px;
@@ -217,7 +220,6 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-page { max-width: 1120px; margin: 0 auto; padding: 48px 56px 80px; }
     .rustic-recipe-page { max-width: 1040px; padding-top: 32px; }
     .rustic-masthead-title { font-size: 84px; line-height: 0.95; margin: 14px 0 6px; font-weight: 500; }
-    .rustic-search-row { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; margin-bottom: 24px; }
     .rustic-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
     .rustic-recipe-title { font-size: 64px; line-height: 1.02; margin: 0 0 14px; font-weight: 500; text-wrap: balance; }
     .rustic-hero { aspect-ratio: 16 / 7; background-size: cover; background-position: center; margin-bottom: 36px; box-shadow: 0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04); }
@@ -229,28 +231,137 @@ if (!document.getElementById('rustic-styles')) {
     .rustic-cook-bar { padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
     .rustic-cook-progress { padding: 0 40px; margin-top: 24px; }
     .rustic-cook-main { flex: 1; padding: 60px 40px; max-width: 960px; margin: 0 auto; width: 100%; }
-    .rustic-cook-num { font-size: 120px; }
-    .rustic-cook-title { font-size: 56px; }
+    .rustic-cook-num { font-size: 64px; }
+    .rustic-cook-title { font-size: 48px; }
     .rustic-cook-text { font-size: 28px; }
+    .rustic-cook-footer { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+    .rustic-cook-footer .rustic-btn { min-height: 56px; padding: 0 24px; font-size: 15px; }
+    .rustic-cook-footer .rustic-btn.terra, .rustic-cook-footer .rustic-btn.finish { flex: 1; max-width: 420px; }
+    .rustic-ref { border-top: 1px solid var(--line); }
+    .rustic-ref:last-of-type { border-bottom: 1px solid var(--line); }
+    .rustic-ref > summary { cursor: pointer; padding: 14px 0; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; color: var(--ink-soft); }
+    .rustic-ref > .rustic-ref-body { padding: 0 0 18px; }
+    .rustic-ref .rustic-panel { margin-top: 0; }
+
+    /* Site strip — the way back to Chase's House, in that site's own dark colours */
+    .rustic-sitebar { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px; padding: 0 20px; background: #152821; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 14px; }
+    .rustic-sitebar a { color: #f0e6d3; text-decoration: none; padding: 12px 0; }
+    .rustic-sitebar a:hover, .rustic-sitebar a:focus-visible { color: #e8b75a; }
+    .rustic-sitebar a:focus-visible { outline: 2px solid #e8b75a; outline-offset: 2px; }
+
+    /* Book controls */
+    .rustic-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .rustic-search { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; border-bottom: 1.5px solid var(--ink); color: var(--ink-soft); }
+    .rustic-search:focus-within { border-bottom-color: var(--terracotta); }
+    .rustic-clear { font-family: inherit; background: none; border: none; cursor: pointer; color: var(--terracotta); font-size: 14px; font-style: italic; padding: 8px 4px; }
+    .rustic-tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line-soft); margin-bottom: 20px; }
+    .rustic-tab .count { margin-left: 6px; font-size: 12px; letter-spacing: 0; opacity: 0.85; }
+    .rustic-filters { margin-bottom: 24px; padding: 16px 18px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
+    .rustic-result-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 24px; font-size: 15px; color: var(--ink-soft); }
+    .rustic-card-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-soft); align-items: center; }
+    .rustic-menu { margin-bottom: 48px; padding: 20px 24px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
+    .rustic-menu-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 28px; margin-top: 14px; }
+    .rustic-link { font-family: inherit; font-size: 16px; color: var(--terracotta-deep); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; background: none; border: none; padding: 6px 0; cursor: pointer; display: inline-block; text-align: left; }
+    .rustic-link:hover { color: var(--ink); }
+    .rustic-link[aria-current] { color: var(--ink); text-decoration: none; font-weight: 600; cursor: default; }
+
+    /* Ingredient rows — the whole row is the checkbox */
+    .rustic-ing { display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; cursor: pointer; position: relative; }
+    .rustic-ing input { position: absolute; opacity: 0; width: 22px; height: 22px; margin: 0; cursor: pointer; }
+    .rustic-ing input:focus-visible + .rustic-checkbox { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+    .rustic-ing:hover .rustic-checkbox { border-color: var(--terracotta); }
+    .rustic-ing-text { font-size: 17px; line-height: 1.4; flex: 1; }
+    .rustic-ing-amount { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 15px; color: var(--terracotta-deep); font-weight: 600; margin-right: 8px; }
+    .rustic-ing input:checked ~ .rustic-ing-text { color: var(--ink-mute); text-decoration: line-through; }
+    .rustic-scale-note { font-size: 14px; line-height: 1.45; color: var(--ink-soft); margin: -6px 0 16px; padding: 10px 12px; background: var(--paper-2); border-left: 3px solid var(--terracotta); }
+    .rustic-local-note { font-size: 13px; font-style: italic; color: var(--ink-mute); margin: 6px 0 0; }
+    .rustic input:focus-visible, .rustic textarea:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rustic-fade { animation: none !important; }
+      .rustic *, .rustic *::before, .rustic *::after { transition: none !important; }
+      .rustic-card:hover { transform: none; }
+    }
     .rustic-print-only { display: none; }
 
-    @media screen and (max-width: 760px) {
-      .rustic-page { padding: 24px 16px 56px; }
-      .rustic-recipe-page { padding-top: 16px; }
-      .rustic-masthead-title { font-size: 52px; }
-      .rustic-search-row { grid-template-columns: 1fr; gap: 14px; }
-      .rustic-recipe-title { font-size: 40px; }
-      .rustic-hero { aspect-ratio: 4 / 3; margin-bottom: 28px; }
+    /* Recipes without a photo yet — a plain paper tile carrying the title */
+    .rustic-no-photo {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: 16px 24px; background: var(--paper-deep);
+      font-family: 'Caveat', cursive; font-size: 30px; line-height: 1.1; color: var(--ink-mute);
+    }
+
+    /* Thermometer guide + fill-in cook log */
+    .rustic-panel { margin-top: 36px; padding: 20px 24px; background: var(--paper-deep); box-shadow: inset 0 0 0 1px var(--line-soft); }
+    .rustic-temp-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 12px; }
+    .rustic-temp-table th { text-align: left; font-weight: 500; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+    .rustic-temp-table td, .rustic-temp-table tbody th { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line-soft); font-weight: 400; }
+    .rustic-log-entry { padding: 14px 0; border-top: 1px solid var(--line); }
+    .rustic-log-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; }
+    .rustic-log-field.wide { grid-column: 1 / -1; }
+    .rustic-log-label { display: block; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); margin-bottom: 2px; }
+    .rustic-log-field input, .rustic-log-value {
+      width: 100%; min-height: 30px; background: transparent; border: none; border-bottom: 1px solid var(--line);
+      font-family: 'Caveat', cursive; font-size: 22px; color: var(--ink-soft); outline: none; padding: 0 2px; border-radius: 0;
+    }
+    .rustic-log-field input:focus { border-bottom-color: var(--terracotta); }
+    .rustic-log-field input::placeholder { color: var(--ink-mute); opacity: 0.45; }
+
+    .rustic-card-link { color: inherit; text-decoration: none; }
+    .rustic-card-link:focus-visible, .rustic button:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 3px; }
+    .rustic-fav { background: none; border: none; cursor: pointer; padding: 0; }
+    .rustic-cook-dot { flex: 1; height: 10px; border: 1.5px solid var(--ink); cursor: pointer; padding: 0; border-radius: 2px; position: relative; }
+    .rustic-cook-screen { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* Tablets and small laptops: one column, ingredients above the directions */
+    @media screen and (max-width: 960px) {
+      .rustic-page { padding: 32px 32px 64px; }
       .rustic-recipe-grid { grid-template-columns: minmax(0, 1fr); gap: 36px; }
       .rustic-sticky { position: static; }
+      .rustic-masthead-title { font-size: 68px; }
+      .rustic-recipe-title { font-size: 52px; }
+    }
+    @media screen and (min-width: 600px) and (max-width: 960px) {
+      .rustic-ingredients { columns: 2; column-gap: 40px; }
+      .rustic-ingredients li { break-inside: avoid; }
+    }
+
+    /* Touch screens: every control gets a finger-sized target (about 44px) */
+    @media (pointer: coarse) {
+      .rustic-btn { min-height: 44px; }
+      .rustic-chip { min-height: 40px; padding: 9px 14px 10px; font-size: 13px; }
+      .rustic-tab { padding: 13px 0; }
+      .rustic-stepper button { min-width: 44px; min-height: 44px; }
+      .rustic-checkbox, .rustic-fav, .rustic-cook-dot { position: relative; }
+      .rustic-fav::after { content: ''; position: absolute; inset: -12px; }
+      /* 8px, not 12: ingredient rows are about 39px tall, and a taller hit area would overlap the next row's */
+      .rustic-checkbox::after { content: ''; position: absolute; inset: -8px; }
+      .rustic-cook-dot::after { content: ''; position: absolute; inset: -16px 0; }
+    }
+
+    @media screen and (max-width: 760px) {
+      .rustic-page { padding: 20px 16px 56px; }
+      .rustic-recipe-page { padding-top: 16px; }
+      .rustic-masthead-title { font-size: 40px; margin-top: 0; }
+      .rustic-masthead-eyebrow { display: none !important; }
+      .rustic-sitebar { padding: 0 16px; }
+      /* One scrolling row of categories, so the recipes start sooner */
+      .rustic-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; margin-right: -16px; padding: 0 16px; }
+      .rustic-tabs::-webkit-scrollbar { display: none; }
+      .rustic-tab { white-space: nowrap; flex-shrink: 0; margin-right: 22px; }
+      .rustic-menu { padding: 16px; margin-bottom: 36px; }
+      .rustic-cook-footer .rustic-btn { padding: 0 16px; }
+      .rustic-recipe-title { font-size: 40px; }
+      .rustic-hero { aspect-ratio: 4 / 3; margin-bottom: 28px; }
+      .rustic-log-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .rustic-step { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
       .rustic-step-num { font-size: 34px; }
       .rustic-cook-bar { padding: 14px 16px; }
       .rustic-cook-progress { padding: 0 16px; }
       .rustic-cook-main { padding: 32px 16px; }
-      .rustic-cook-num { font-size: 72px; }
-      .rustic-cook-title { font-size: 36px; }
-      .rustic-cook-text { font-size: 21px; }
+      .rustic-cook-num { font-size: 44px; }
+      .rustic-cook-title { font-size: 34px; }
+      .rustic-cook-text { font-size: 22px; }
     }
 
     @media print {
@@ -266,6 +377,9 @@ if (!document.getElementById('rustic-styles')) {
       .rustic-sticky { position: static; }
       .rustic-step { padding: 10px 0; break-inside: avoid; }
       .rustic li, .rustic-chef-note { break-inside: avoid; }
+      .rustic-panel, .rustic-chef-note, .rustic-scale-note { background: transparent !important; box-shadow: none !important; border: 1px solid #999; }
+      .rustic-ing input:checked ~ .rustic-ing-text { color: inherit; text-decoration: none; }
+      .rustic details > summary { display: none; }
     }
 
     @keyframes rustic-fade {
@@ -292,46 +406,127 @@ const RIcon = {
   back: () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>,
   print: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="9" rx="1"/><path d="M7 15h10v5H7z"/></svg>,
   star: (filled) => <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M12 3.5l2.7 5.5 6 .9-4.4 4.3 1 6.1L12 17.6 6.7 20.3l1-6.1L3.3 9.9l6-.9L12 3.5Z"/></svg>,
+  share: () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M6 12v7h12v-7"/></svg>,
   check: () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5L20 7"/></svg>,
 };
 
 // ─────────────────────────────────────────────────────────────
 //  RUSTIC APP
 // ─────────────────────────────────────────────────────────────
+// ─── Shareable recipe URLs: /cookbook/<recipe-id> ────────────
+// GitHub Pages has no rewrites, so a direct visit to /cookbook/<id> lands on
+// the root 404.html, which forwards to /cookbook/?r=<id>. The app then puts
+// the clean path back in the address bar.
+const COOKBOOK_BASE = '/cookbook/';
+const BOOK_TITLE = document.title;
+const recipePath = (id) => COOKBOOK_BASE + (id || '');
+const recipeById = (id) => RECIPES.find(r => r.id === id);
+function recipeIdFromLocation() {
+  const fromQuery = new URLSearchParams(location.search).get('r');
+  const fromPath = location.pathname.startsWith(COOKBOOK_BASE)
+    ? location.pathname.slice(COOKBOOK_BASE.length).replace(/\/$/, '') : '';
+  const id = fromQuery || fromPath;
+  return recipeById(id) ? id : null;
+}
+// Cook mode shares the recipe's URL; the history entry's state tells them apart,
+// so Back from cook mode returns to the recipe.
+const viewFor = (id) => !id ? 'home' : (history.state && history.state.cook ? 'cook' : 'recipe');
+// True for a plain click; a modified click (new tab, new window) is left to the browser.
+const isPlainClick = (e) => !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+const menusWith = (id) => MENUS.filter(m => m.courses.some(c => c.ids.includes(id)));
+// The tag vocabulary plus any tag a recipe uses that the vocabulary missed.
+const ALL_TAGS = [...new Set([...TAG_GROUPS.flatMap(g => g.tags), ...RECIPES.flatMap(r => r.tags)])];
+
+// ─────────────────────────────────────────────────────────────
+//  RUSTIC APP
+// ─────────────────────────────────────────────────────────────
 function RusticApp() {
-  const [view, setView] = React.useState('home'); // 'home' | 'recipe' | 'cook'
-  const [activeId, setActiveId] = React.useState(null);
+  const [activeId, setActiveId] = React.useState(recipeIdFromLocation);
+  const [view, setView] = React.useState(() => viewFor(activeId)); // 'home' | 'recipe' | 'cook'
   const [query, setQuery] = React.useState('');
   const [selectedTags, setSelectedTags] = React.useState([]);
   const [favoritesOnly, setFavoritesOnly] = React.useState(false);
   const [category, setCategory] = React.useState('All');
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [favorites, setFavorites] = useLocalState('rustic:favorites', {});
   const [notes, setNotes] = useLocalState('rustic:notes', {});
   const [servingsMap, setServingsMap] = useLocalState('rustic:servings', {});
   const [checkedIng, setCheckedIng] = useLocalState('rustic:checkedIng', {});
   const [checkedSteps, setCheckedSteps] = useLocalState('rustic:checkedSteps', {});
+  const homeScroll = React.useRef(0);
 
-  const activeRecipe = RECIPES.find(r => r.id === activeId);
-  const counts = React.useMemo(() => tagCounts(RECIPES), []);
-  const filtered = filterRecipes(RECIPES, {
-    query, tags: selectedTags, category, favoritesOnly, favorites,
-  });
+  const activeRecipe = recipeById(activeId);
+  const filters = { query, tags: selectedTags, category, favoritesOnly, favorites };
+  const filtered = filterRecipes(RECIPES, filters);
+  // Everything but the category, so each tab can say how many it would show.
+  const categoryPool = filterRecipes(RECIPES, { ...filters, category: 'All' });
+  const filtering = !!query.trim() || selectedTags.length > 0 || favoritesOnly || category !== 'All';
+  const clearFilters = () => { setQuery(''); setSelectedTags([]); setFavoritesOnly(false); setCategory('All'); };
 
   const toggleTag = (t) => setSelectedTags(s => s.includes(t) ? s.filter(x => x !== t) : [...s, t]);
   const toggleFav = (id) => setFavorites(f => ({ ...f, [id]: !f[id] }));
+  const setIn = (setter, key, value) => setter(c => ({ ...c, [activeId]: { ...(c[activeId] || {}), [key]: value } }));
 
-  const openRecipe = (id) => { setActiveId(id); setView('recipe'); window.scrollTo(0, 0); };
-  const goHome = () => { setView('home'); setActiveId(null); };
+  // ── Navigation: the address bar is the source of truth ──
+  const sync = () => { const id = recipeIdFromLocation(); setActiveId(id); setView(viewFor(id)); };
+  const openRecipe = (id) => {
+    if (view === 'home') homeScroll.current = window.scrollY;
+    history.pushState({ fromBook: view === 'home' }, '', recipePath(id));
+    sync();
+  };
+  const goHome = () => {
+    // Came from the book: step back to it, so its scroll position and filters are as they were left.
+    if (history.state && history.state.fromBook) { history.back(); return; }
+    homeScroll.current = 0;
+    history.pushState(null, '', recipePath(null));
+    sync();
+  };
+  const startCook = () => { history.pushState({ cook: true }, '', recipePath(activeId)); sync(); };
+  const exitCook = () => history.back();
+
+  React.useEffect(() => {
+    history.scrollRestoration = 'manual';
+    // Normalise ?r=<id>, unknown ids and /index.html to the clean path.
+    history.replaceState(history.state, '', recipePath(recipeIdFromLocation()));
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
+  }, []);
+  React.useEffect(() => {
+    window.scrollTo(0, view === 'home' ? homeScroll.current : 0);
+  }, [view, activeId]);
+  React.useEffect(() => {
+    document.title = activeRecipe ? `${activeRecipe.title} · ${BOOK_TITLE}` : BOOK_TITLE;
+  }, [activeRecipe]);
+
+  const servings = activeRecipe ? (servingsMap[activeRecipe.id] ?? activeRecipe.baseServings) : 0;
+  const ingChecks = (activeRecipe && checkedIng[activeRecipe.id]) || {};
+  const stepChecks = (activeRecipe && checkedSteps[activeRecipe.id]) || {};
+  const toggleIng = (i) => setIn(setCheckedIng, i, !ingChecks[i]);
+  const resetChecks = () => {
+    setCheckedIng(c => ({ ...c, [activeId]: {} }));
+    setCheckedSteps(c => ({ ...c, [activeId]: {} }));
+  };
 
   return (
     <div className="rustic" style={{ minHeight: '100%', width: '100%' }}>
+      {view !== 'cook' && (
+        <nav className="rustic-sitebar no-print" aria-label="Chase's House">
+          <a href="/">← Chase's House</a>
+          <a href={recipePath(null)} aria-current={view === 'home' ? 'page' : undefined}
+            onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); if (view !== 'home') goHome(); }}>
+            The Family Cookbook
+          </a>
+        </nav>
+      )}
       {view === 'home' && (
         <RusticHome
           query={query} setQuery={setQuery}
-          selectedTags={selectedTags} toggleTag={toggleTag}
-          tagCounts={counts}
-          category={category} setCategory={setCategory}
+          selectedTags={selectedTags} toggleTag={toggleTag} clearTags={() => setSelectedTags([])}
+          category={category} setCategory={setCategory} categoryPool={categoryPool}
           favoritesOnly={favoritesOnly} setFavoritesOnly={setFavoritesOnly}
+          filtersOpen={filtersOpen} setFiltersOpen={setFiltersOpen}
+          filtering={filtering} clearFilters={clearFilters}
           recipes={filtered}
           favorites={favorites} toggleFav={toggleFav}
           onOpen={openRecipe}
@@ -341,24 +536,27 @@ function RusticApp() {
         <RusticRecipe
           recipe={activeRecipe}
           onBack={goHome}
-          onCook={() => setView('cook')}
+          onCook={startCook}
+          onOpen={openRecipe}
           favorite={!!favorites[activeRecipe.id]}
           toggleFav={() => toggleFav(activeRecipe.id)}
-          servings={servingsMap[activeRecipe.id] ?? activeRecipe.baseServings}
+          servings={servings}
           setServings={(n) => setServingsMap(m => ({ ...m, [activeRecipe.id]: n }))}
           note={notes[activeRecipe.id] || ''}
           setNote={(v) => setNotes(n => ({ ...n, [activeRecipe.id]: v }))}
-          checkedIng={checkedIng[activeRecipe.id] || {}}
-          toggleIng={(i) => setCheckedIng(c => ({ ...c, [activeRecipe.id]: { ...(c[activeRecipe.id] || {}), [i]: !(c[activeRecipe.id] || {})[i] } }))}
+          checkedIng={ingChecks} toggleIng={toggleIng}
+          resetChecks={resetChecks}
         />
       )}
       {view === 'cook' && activeRecipe && (
         <RusticCookMode
           recipe={activeRecipe}
-          onBack={() => setView('recipe')}
-          servings={servingsMap[activeRecipe.id] ?? activeRecipe.baseServings}
-          checkedSteps={checkedSteps[activeRecipe.id] || {}}
-          toggleStep={(i) => setCheckedSteps(c => ({ ...c, [activeRecipe.id]: { ...(c[activeRecipe.id] || {}), [i]: !(c[activeRecipe.id] || {})[i] } }))}
+          onBack={exitCook}
+          servings={servings}
+          checkedSteps={stepChecks}
+          setStep={(i, done) => setIn(setCheckedSteps, i, done)}
+          checkedIng={ingChecks} toggleIng={toggleIng}
+          resetChecks={resetChecks}
         />
       )}
     </div>
@@ -366,175 +564,349 @@ function RusticApp() {
 }
 
 // ─── Home / Browse ───────────────────────────────────────────
-function RusticHome({ query, setQuery, selectedTags, toggleTag, tagCounts, category, setCategory, favoritesOnly, setFavoritesOnly, recipes, favorites, toggleFav, onOpen }) {
+function RusticHome({ query, setQuery, selectedTags, toggleTag, clearTags, category, setCategory, categoryPool, favoritesOnly, setFavoritesOnly, filtersOpen, setFiltersOpen, filtering, clearFilters, recipes, favorites, toggleFav, onOpen }) {
   const grouped = groupByCategory(recipes);
-  const categories = ['All', 'Mains', 'Sides', 'Appetizers', 'Sauces', 'Breakfast', 'Desserts'];
+  // Chip counts answer "how many would I get", so they follow the search and the other filters.
+  const counts = tagCounts(recipes);
+  const tags = ALL_TAGS.filter(t => counts[t] || selectedTags.includes(t));
+  const perCategory = {};
+  for (const r of categoryPool) perCategory[r.category] = (perCategory[r.category] || 0) + 1;
+  const tabs = ['All', ...CATEGORIES.filter(c => RECIPES.some(r => r.category === c))];
 
   return (
-    <div className="rustic-fade rustic-page">
+    <main className="rustic-fade rustic-page">
       {/* Masthead */}
-      <header style={{ borderBottom: '1.5px solid var(--ink)', paddingBottom: 20, marginBottom: 28 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>Est. 2026 · Vol. I</div>
-          <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>"Hello my friends —"</div>
+      <header style={{ borderBottom: '1.5px solid var(--ink)', paddingBottom: 16, marginBottom: 20 }}>
+        <div className="rustic-masthead-eyebrow" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>Est. 2026 · Vol. I</div>
+          <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>"Hello my friends —"</div>
         </div>
         <h1 className="display rustic-masthead-title">
           The Family Cookbook
         </h1>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 }}>
           <div className="script" style={{ fontSize: 26, color: 'var(--terracotta)' }}>
             recipes worth keeping
           </div>
-          <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>{RECIPES.length} recipes</div>
+          <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>{RECIPES.length} recipes</div>
         </div>
       </header>
 
-      {/* Search + category tabs */}
-      <div className="rustic-search-row">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1.5px solid var(--ink)' }}>
-          <div style={{ color: 'var(--ink-soft)' }}>{RIcon.search()}</div>
-          <input className="rustic-input" style={{ borderBottom: 'none' }}
-            placeholder="Search recipes, ingredients, stories…"
+      {/* Search, ingredient filter and saved-only on one row */}
+      <div className="rustic-toolbar">
+        <div className="rustic-search">
+          {RIcon.search()}
+          <input className="rustic-input" style={{ borderBottom: 'none' }} type="text" enterKeyHint="search"
+            aria-label="Search recipes, ingredients and notes"
+            placeholder="Search recipes, ingredients, notes…"
             value={query} onChange={e => setQuery(e.target.value)} />
+          {query && <button className="rustic-clear" onClick={() => setQuery('')}>clear</button>}
         </div>
-        <button className="rustic-chip" style={{ borderColor: favoritesOnly ? 'var(--terracotta)' : undefined, color: favoritesOnly ? 'var(--terracotta)' : undefined }}
+        <button className={'rustic-chip' + (selectedTags.length ? ' active' : '')}
+          aria-expanded={filtersOpen} aria-controls="rustic-filters" onClick={() => setFiltersOpen(v => !v)}>
+          ingredients{selectedTags.length ? ` · ${selectedTags.length}` : ''} {filtersOpen ? '▴' : '▾'}
+        </button>
+        <button className="rustic-chip" aria-pressed={favoritesOnly}
+          style={{ borderColor: favoritesOnly ? 'var(--burgundy)' : undefined, color: favoritesOnly ? 'var(--burgundy)' : undefined }}
           onClick={() => setFavoritesOnly(v => !v)}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            {RIcon.heart(favoritesOnly)} favorites only
+            {RIcon.heart(favoritesOnly)} saved
           </span>
         </button>
       </div>
 
+      {/* Ingredient filters — closed until asked for, so the recipes start near the top */}
+      {filtersOpen && (
+        <div id="rustic-filters" className="rustic-filters">
+          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 16px', marginBottom: 12 }}>
+            <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>Recipes with all of these</div>
+            {selectedTags.length > 0 && <button className="rustic-clear" onClick={clearTags}>clear ingredients</button>}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {tags.map(t => (
+              <button key={t} className={'rustic-chip' + (selectedTags.includes(t) ? ' active' : '')}
+                aria-pressed={selectedTags.includes(t)} onClick={() => toggleTag(t)}>
+                {t}<span className="count">{counts[t] || 0}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Category tabs */}
-      <div style={{ borderBottom: '1px solid var(--line-soft)', marginBottom: 24 }}>
-        {categories.map(c => (
-          <button key={c} className={'rustic-tab' + (category === c ? ' active' : '')} onClick={() => setCategory(c)}>
-            {c}
+      <div className="rustic-tabs" role="group" aria-label="Category">
+        {tabs.map(c => (
+          <button key={c} className={'rustic-tab' + (category === c ? ' active' : '')} aria-pressed={category === c} onClick={() => setCategory(c)}>
+            {c}<span className="count">{c === 'All' ? categoryPool.length : (perCategory[c] || 0)}</span>
           </button>
         ))}
       </div>
 
-      {/* Ingredient filters */}
-      <div style={{ marginBottom: 40 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, marginBottom: 14 }}>
-          <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>Filter by ingredient</div>
-          {selectedTags.length > 0 && (
-            <button onClick={() => selectedTags.forEach(toggleTag)} style={{ fontFamily: 'inherit', background: 'none', border: 'none', color: 'var(--terracotta)', fontSize: 12, cursor: 'pointer', fontStyle: 'italic' }}>
-              clear all
-            </button>
-          )}
+      {filtering && (
+        <div className="rustic-result-line" aria-live="polite">
+          <span>Showing {recipes.length} of {RECIPES.length} recipes</span>
+          <button className="rustic-clear" onClick={clearFilters}>clear all filters</button>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {TAG_GROUPS.flatMap(g => g.tags).filter(t => tagCounts[t]).map(t => (
-            <button key={t} className={'rustic-chip' + (selectedTags.includes(t) ? ' active' : '')} onClick={() => toggleTag(t)}>
-              {t}<span className="count">{tagCounts[t]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
+
+      {/* Menus — dishes that go on the table together */}
+      {!filtering && MENUS.map(m => (
+        <details key={m.id} className="rustic-menu">
+          <summary style={{ cursor: 'pointer' }}>
+            <span className="smallcaps" style={{ color: 'var(--terracotta)', marginRight: 12 }}>Menu</span>
+            <span className="display" style={{ fontSize: 24, fontStyle: 'italic' }}>{m.title}</span>
+            <span style={{ marginLeft: 10, fontSize: 14, color: 'var(--ink-soft)' }}>{m.courses.reduce((n, c) => n + c.ids.length, 0)} recipes</span>
+          </summary>
+          <p style={{ margin: '10px 0 0', fontSize: 15, fontStyle: 'italic', color: 'var(--ink-soft)' }}>{m.blurb}</p>
+          <RusticMenuCourses menu={m} onOpen={onOpen} />
+        </details>
+      ))}
 
       {/* Results */}
       {recipes.length === 0 ? (
-        <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--ink-mute)', fontStyle: 'italic' }}>
+        <div style={{ padding: '60px 0', textAlign: 'center', color: 'var(--ink-soft)', fontStyle: 'italic' }}>
           <div className="script" style={{ fontSize: 32, color: 'var(--terracotta)', marginBottom: 8 }}>hmm…</div>
-          Nothing matches that — try fewer filters.
+          <p style={{ margin: '0 0 16px' }}>Nothing matches that.</p>
+          <button className="rustic-btn ghost" onClick={clearFilters}>clear all filters</button>
         </div>
       ) : grouped.map(({ category: cat, recipes: items }) => (
         <section key={cat} style={{ marginBottom: 56 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 20 }}>
             <h2 className="display" style={{ fontSize: 42, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>{cat}</h2>
             <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
-            <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>{items.length}</div>
+            <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>{items.length}</div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 36 }}>
-            {items.map((r, idx) => (
-              <RusticCard key={r.id} recipe={r} idx={idx} favorite={!!favorites[r.id]} onFav={(e) => { e.stopPropagation(); toggleFav(r.id); }} onOpen={() => onOpen(r.id)} />
+            {items.map(r => (
+              <RusticCard key={r.id} recipe={r} favorite={!!favorites[r.id]} onFav={(e) => { e.stopPropagation(); toggleFav(r.id); }} onOpen={() => onOpen(r.id)} />
             ))}
           </div>
         </section>
       ))}
 
-      <footer style={{ marginTop: 80, textAlign: 'center', color: 'var(--ink-mute)', fontSize: 12 }}>
+      <footer style={{ marginTop: 80, textAlign: 'center', color: 'var(--ink-mute)', fontSize: 13 }}>
         <div className="rustic-divider" style={{ marginBottom: 18 }}>
           <span className="script" style={{ fontSize: 22, color: 'var(--terracotta)' }}>bon appétit, my friends</span>
         </div>
-        <div className="smallcaps" style={{ fontSize: 10 }}>A family cookbook · made with butter and patience</div>
+        <div className="smallcaps">A family cookbook · made with butter and patience</div>
       </footer>
+    </main>
+  );
+}
+
+// Background style for a recipe photo; empty when the recipe has none yet.
+function photoStyle(recipe) {
+  return recipe.photo ? { backgroundImage: `url(${recipe.photo})` } : undefined;
+}
+
+// A menu's recipes by course, as links. `currentId` marks the page being read.
+function RusticMenuCourses({ menu, currentId, onOpen }) {
+  return (
+    <div className="rustic-menu-courses">
+      {menu.courses.map(course => (
+        <div key={course.label}>
+          <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>{course.label}</div>
+          {course.ids.map(recipeById).filter(Boolean).map(r => (
+            <div key={r.id}>
+              <a className="rustic-link" href={recipePath(r.id)} aria-current={r.id === currentId ? 'page' : undefined}
+                onClick={(e) => { if (!isPlainClick(e)) return; e.preventDefault(); if (r.id !== currentId) onOpen(r.id); }}>
+                {r.title}
+              </a>
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
 
-function RusticCard({ recipe, idx, favorite, onFav, onOpen }) {
-  // Slight rotation + tape for a few cards so it feels scrapbook-y.
-  const tilt = [0, 0, -0.4, 0.3, 0, -0.2, 0][idx % 7] || 0;
+function RusticCard({ recipe, favorite, onFav, onOpen }) {
   return (
-    <article className="rustic-card" onClick={onOpen} style={{ transform: `rotate(${tilt}deg)` }}>
-      <div className="thumb" style={{ backgroundImage: `url(${recipe.photo})` }}>
-        {idx === 0 && (
-          <div style={{ position: 'absolute', top: -10, left: '50%', transform: 'translateX(-50%) rotate(-3deg)', width: 64, height: 18, background: 'rgba(220, 200, 160, 0.75)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }} />
-        )}
+    <article className="rustic-card" onClick={onOpen}>
+      <div className={'thumb' + (recipe.photo ? '' : ' rustic-no-photo')} style={photoStyle(recipe)}>
+        {!recipe.photo && recipe.title}
       </div>
-      <div style={{ padding: '16px 4px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-          <div className="smallcaps" style={{ fontSize: 10, color: 'var(--terracotta)' }}>{recipe.category}</div>
-          <button onClick={onFav} style={{ background: 'none', border: 'none', cursor: 'pointer', color: favorite ? 'var(--burgundy)' : 'var(--ink-mute)', padding: 0 }}>
+      <div style={{ padding: '14px 4px 0' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+          <h3 className="display" style={{ fontSize: 25, lineHeight: 1.1, margin: '0 0 6px', fontWeight: 500 }}>
+            {/* A real link, so the card works from the keyboard and "copy link" / "open in new tab" do too.
+                A plain click bubbles to the card; a modified click is left to the browser. */}
+            <a className="rustic-card-link" href={recipePath(recipe.id)} onClick={(e) => {
+              if (isPlainClick(e)) e.preventDefault(); else e.stopPropagation();
+            }}>{recipe.title}</a>
+          </h3>
+          <button className="rustic-fav" onClick={onFav} aria-label={favorite ? `Remove ${recipe.title} from saved` : `Save ${recipe.title}`} aria-pressed={favorite} style={{ color: favorite ? 'var(--burgundy)' : 'var(--ink-mute)', marginTop: 5 }}>
             {RIcon.heart(favorite)}
           </button>
         </div>
-        <h3 className="display" style={{ fontSize: 24, lineHeight: 1.1, margin: '2px 0 6px', fontWeight: 500 }}>{recipe.title}</h3>
-        <div style={{ fontSize: 13, color: 'var(--ink-soft)', fontStyle: 'italic', lineHeight: 1.45, marginBottom: 10, textWrap: 'pretty' }}>
+        <div style={{ fontSize: 15, color: 'var(--ink-soft)', lineHeight: 1.45, marginBottom: 10, textWrap: 'pretty' }}>
           {recipe.blurb}
         </div>
-        <div style={{ display: 'flex', gap: 14, fontSize: 11, color: 'var(--ink-mute)', alignItems: 'center' }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{RIcon.clock()} {recipe.prepMin + recipe.cookMin} min</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{RIcon.users()} {recipe.baseServings}</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--gold)' }}>{RIcon.star(true)} {recipe.rating.toFixed(1)}</span>
+        <div className="rustic-card-meta">
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.clock()} {formatMinutes(recipe.prepMin + recipe.cookMin)}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.users()} serves {recipe.baseServings}</span>
         </div>
       </div>
     </article>
   );
 }
 
-// ─── Recipe detail ───────────────────────────────────────────
-function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, setServings, note, setNote, checkedIng, toggleIng }) {
-  const bump = (d) => setServings(Math.max(1, servings + d));
+// ─── Ingredient list — each row is one big checkbox ──────────
+// Shared by the recipe page and cook mode, so a check made in one shows in the other.
+function RusticIngredientList({ recipe, servings, checked, toggle }) {
   return (
-    <div className="rustic-fade rustic-page rustic-recipe-page">
+    <ul className="rustic-ingredients" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      {recipe.ingredients.map((ing, i) => {
+        const quantity = ing.amount == null ? '' : formatAmount(ing.amount * (servings / recipe.baseServings));
+        const amount = [quantity, ing.unit].filter(Boolean).join(' ');
+        return (
+          <li key={i} style={{ borderBottom: '1px dotted var(--line-soft)' }}>
+            <label className="rustic-ing">
+              <input type="checkbox" className="no-print" checked={!!checked[i]} onChange={() => toggle(i)} />
+              <span className={'rustic-checkbox no-print' + (checked[i] ? ' checked' : '')} aria-hidden="true">{checked[i] && RIcon.check()}</span>
+              <span className="rustic-ing-text">
+                {amount && <span className="rustic-ing-amount">{amount}</span>}
+                {ing.name}
+              </span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+// ─── Thermometer guide — pull/final temperatures for a roast ──
+function RusticTempGuide({ guide }) {
+  return (
+    <div className="rustic-panel">
+      <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>Thermometer guide</h3>
+      <p style={{ fontSize: 15, lineHeight: 1.5, color: 'var(--ink-soft)', margin: '8px 0 0' }}>{guide.intro}</p>
+      <table className="rustic-temp-table">
+        <thead><tr><th scope="col">Doneness</th><th scope="col">Pull from oven</th><th scope="col">After resting</th></tr></thead>
+        <tbody>
+          {guide.rows.map(r => <tr key={r.doneness}><th scope="row">{r.doneness}</th><td>{r.pull}</td><td>{r.final}</td></tr>)}
+        </tbody>
+      </table>
+      {guide.footnote && <p style={{ fontSize: 14, lineHeight: 1.5, fontStyle: 'italic', color: 'var(--ink-soft)', margin: '12px 0 0' }}>{guide.footnote}</p>}
+    </div>
+  );
+}
+
+// ─── Cook log — a fill-in card per cook, saved in the browser ─
+// `log.seed` entries come with the recipe and are read-only; the rest are
+// the reader's own. Prints as the seed entries plus one blank card.
+function RusticCookLog({ recipeId, log }) {
+  const [logs, setLogs] = useLocalState('rustic:cookLog', {});
+  const mine = logs[recipeId] || [];
+  const setMine = (next) => setLogs(l => ({ ...l, [recipeId]: next }));
+  const update = (n, key, value) => setMine(mine.map((e, j) => j === n ? { ...e, [key]: value } : e));
+
+  const card = (entry, onChange) => (
+    <div className="rustic-log-grid">
+      {log.fields.map(f => onChange ? (
+        <label key={f.key} className={'rustic-log-field' + (f.wide ? ' wide' : '')}>
+          <span className="rustic-log-label">{f.label}</span>
+          <input value={entry[f.key] || ''} placeholder={f.placeholder} onChange={e => onChange(f.key, e.target.value)} />
+        </label>
+      ) : (
+        <div key={f.key} className={'rustic-log-field' + (f.wide ? ' wide' : '')}>
+          <span className="rustic-log-label">{f.label}</span>
+          <div className="rustic-log-value">{entry[f.key] || ''}</div>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="rustic-panel">
+      <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 12px', marginBottom: 12 }}>
+        <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>{log.title}</h3>
+        <span className="script" style={{ fontSize: 18, color: 'var(--ink-soft)' }}>— {log.hint}</span>
+      </div>
+      {(log.seed || []).map((e, n) => <div key={'seed' + n} className="rustic-log-entry">{card(e)}</div>)}
+      {mine.map((e, n) => (
+        <div key={n} className="rustic-log-entry">
+          <div className="no-print">{card(e, (key, value) => update(n, key, value))}</div>
+          <div className="rustic-print-only">{card(e)}</div>
+          <button className="rustic-btn ghost no-print" style={{ marginTop: 12 }} onClick={() => setMine(mine.filter((_, j) => j !== n))}>remove</button>
+        </div>
+      ))}
+      <div className="rustic-log-entry rustic-print-only">{card({})}</div>
+      <button className="rustic-btn terra no-print" style={{ marginTop: 6 }} onClick={() => setMine([...mine, {}])}>+ add a cook</button>
+      <p className="rustic-local-note no-print">Your entries are kept in this browser, on this device only.</p>
+    </div>
+  );
+}
+
+// ─── Share — the phone's share sheet, or copy the link ───────
+function RusticShareButton({ recipe }) {
+  const [status, setStatus] = React.useState('share');
+  const flash = (text) => { setStatus(text); setTimeout(() => setStatus('share'), 2500); };
+  const share = async () => {
+    const url = location.origin + recipePath(recipe.id);
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    try {
+      if (touch && navigator.share) { await navigator.share({ title: recipe.title, text: recipe.blurb, url }); return; }
+      await navigator.clipboard.writeText(url);
+      flash('link copied');
+    } catch (e) {
+      // Closing the share sheet is not a failure; anything else is, and the reader should know.
+      if (!e || e.name !== 'AbortError') flash('copy the address bar');
+    }
+  };
+  return (
+    <button className="rustic-btn ghost" onClick={share} title="Copy a link to this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+      {RIcon.share()} <span aria-live="polite">{status}</span>
+    </button>
+  );
+}
+
+// ─── Recipe detail ───────────────────────────────────────────
+function RusticRecipe({ recipe, onBack, onCook, onOpen, favorite, toggleFav, servings, setServings, note, setNote, checkedIng, toggleIng, resetChecks }) {
+  const bump = (d) => setServings(Math.max(1, servings + d));
+  const scaled = servings !== recipe.baseServings;
+  const anyChecked = Object.values(checkedIng).some(Boolean);
+  return (
+    <main className="rustic-fade rustic-page rustic-recipe-page">
       {/* Back + actions */}
       <div className="no-print rustic-actions">
         <button onClick={onBack} className="rustic-btn ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
           {RIcon.back()} back to book
         </button>
-        <div style={{ display: 'flex', gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <RusticShareButton recipe={recipe} />
           <button className="rustic-btn ghost" onClick={() => window.print()} title="Print a clean, ink-friendly copy of this recipe" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             {RIcon.print()} print
           </button>
-          <button className="rustic-btn ghost" onClick={toggleFav} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: favorite ? 'var(--burgundy)' : undefined, boxShadow: favorite ? 'inset 0 0 0 1.5px var(--burgundy)' : undefined }}>
+          <button className="rustic-btn ghost" onClick={toggleFav} aria-pressed={favorite} title="Saved recipes are kept in this browser, on this device only" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: favorite ? 'var(--burgundy)' : undefined, boxShadow: favorite ? 'inset 0 0 0 1.5px var(--burgundy)' : undefined }}>
             {RIcon.heart(favorite)} {favorite ? 'saved' : 'save'}
           </button>
         </div>
       </div>
 
-      {/* Hero */}
-      <header style={{ marginBottom: 36 }}>
-        <div className="smallcaps" style={{ fontSize: 11, color: 'var(--terracotta)', marginBottom: 12 }}>{recipe.category} · {recipe.cuisine}</div>
+      {/* Title, the facts a cook asks first, and the way into cook mode */}
+      <header style={{ marginBottom: 32 }}>
+        <div className="smallcaps" style={{ color: 'var(--terracotta)', marginBottom: 12 }}>{recipe.category} · {recipe.cuisine}</div>
         <h1 className="display rustic-recipe-title">{recipe.title}</h1>
         <p style={{ fontSize: 18, color: 'var(--ink-soft)', fontStyle: 'italic', margin: '0 0 20px', maxWidth: 640, lineHeight: 1.5, textWrap: 'pretty' }}>{recipe.blurb}</p>
 
-        <div style={{ display: 'flex', gap: '10px 28px', fontSize: 13, color: 'var(--ink-soft)', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span className="script" style={{ fontSize: 22, color: 'var(--terracotta)' }}>— from {recipe.author}</span>
-          <span style={{ width: 1, height: 16, background: 'var(--line)' }} />
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.clock()} prep {recipe.prepMin}′ · cook {recipe.cookMin}′</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{RIcon.spoon()} {recipe.difficulty}</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--gold)' }}>
-            {[1,2,3,4,5].map(n => <span key={n}>{RIcon.star(n <= Math.round(recipe.rating))}</span>)}
-            <span style={{ marginLeft: 6, color: 'var(--ink-soft)' }}>{recipe.rating.toFixed(1)}</span>
+        <div style={{ display: 'flex', gap: '8px 24px', fontSize: 15, color: 'var(--ink-soft)', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="script" style={{ fontSize: 22, color: 'var(--terracotta)', flexBasis: '100%' }}>— from {recipe.author}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {RIcon.clock()} prep {formatMinutes(recipe.prepMin)}{recipe.cookMin > 0 && ` · cook ${formatMinutes(recipe.cookMin)}`}
           </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{RIcon.users()} serves {servings}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>{RIcon.spoon()} {recipe.difficulty}</span>
         </div>
+
+        <button className="rustic-btn terra no-print" onClick={onCook} style={{ marginTop: 24, minHeight: 52, padding: '0 28px', fontSize: 15 }}>
+          Start cooking →
+        </button>
       </header>
 
       {/* Hero photo */}
-      <div className="rustic-hero no-print" style={{ backgroundImage: `url(${recipe.photo})` }} />
+      {recipe.photo && <div className="rustic-hero no-print" style={photoStyle(recipe)} />}
 
       {/* Main content */}
       <div className="rustic-recipe-grid">
@@ -543,40 +915,25 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
           <div className="rustic-sticky">
             <div className="rustic-section-head">
               <h2 className="display" style={{ fontSize: 30, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>Ingredients</h2>
-              <span className="rustic-print-only smallcaps" style={{ fontSize: 10, color: 'var(--ink-mute)' }}>Serves {servings}</span>
+              <span className="rustic-print-only smallcaps" style={{ color: 'var(--ink-mute)' }}>Serves {servings}</span>
             </div>
-            <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, padding: '12px 0', borderTop: '1px solid var(--line-soft)', borderBottom: '1px solid var(--line-soft)' }}>
-              <span className="smallcaps" style={{ fontSize: 10, color: 'var(--ink-mute)' }}>Servings</span>
+            <div className="no-print" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 18, padding: '12px 0', borderTop: '1px solid var(--line-soft)', borderBottom: '1px solid var(--line-soft)' }}>
+              <span className="smallcaps" style={{ color: 'var(--ink-mute)' }}>Servings</span>
               <div className="rustic-stepper">
-                <button onClick={() => bump(-1)} disabled={servings <= 1}>–</button>
-                <div className="val">{servings}</div>
-                <button onClick={() => bump(1)}>+</button>
+                <button onClick={() => bump(-1)} disabled={servings <= 1} aria-label="Fewer servings">–</button>
+                <div className="val" aria-live="polite" aria-label={`${servings} servings`}>{servings}</div>
+                <button onClick={() => bump(1)} aria-label="More servings">+</button>
               </div>
-              {servings !== recipe.baseServings && (
-                <button onClick={() => setServings(recipe.baseServings)} style={{ fontFamily: 'inherit', background: 'none', border: 'none', color: 'var(--terracotta)', fontSize: 11, cursor: 'pointer', fontStyle: 'italic' }}>
-                  reset to {recipe.baseServings}
-                </button>
-              )}
+              {anyChecked && <button className="rustic-clear" onClick={resetChecks}>clear checks</button>}
             </div>
+            {scaled && (
+              <p className="rustic-scale-note">
+                Amounts are scaled from the original {recipe.baseServings} servings. Cooking times, pan sizes and any amounts written into the text are not.{' '}
+                <button className="rustic-clear no-print" style={{ padding: 0 }} onClick={() => setServings(recipe.baseServings)}>back to {recipe.baseServings}</button>
+              </p>
+            )}
 
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {recipe.ingredients.map((ing, i) => {
-                const checked = !!checkedIng[i];
-                return (
-                  <li key={i} style={{ display: 'flex', gap: 12, padding: '9px 0', borderBottom: '1px dotted var(--line-soft)', alignItems: 'flex-start' }}>
-                    <button className={'rustic-checkbox no-print' + (checked ? ' checked' : '')} onClick={() => toggleIng(i)} aria-label="check off">
-                      {checked && RIcon.check()}
-                    </button>
-                    <div style={{ fontSize: 15, lineHeight: 1.4, flex: 1, color: checked ? 'var(--ink-mute)' : 'var(--ink)', textDecoration: checked ? 'line-through' : 'none' }}>
-                      <span style={{ fontFamily: 'IBM Plex Mono, ui-monospace, monospace', fontSize: 13, color: 'var(--terracotta)', fontWeight: 600, marginRight: 8 }}>
-                        {formatAmount(ing.amount * (servings / recipe.baseServings))}{ing.unit ? ' ' + ing.unit : ''}
-                      </span>
-                      {ing.name}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <RusticIngredientList recipe={recipe} servings={servings} checked={checkedIng} toggle={toggleIng} />
           </div>
         </aside>
 
@@ -584,18 +941,17 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
         <section>
           <div className="rustic-section-head">
             <h2 className="display" style={{ fontSize: 30, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>Directions</h2>
-            <button className="rustic-btn terra no-print" onClick={onCook}>Start cook mode →</button>
           </div>
 
-          <ol style={{ listStyle: 'none', padding: 0, margin: 0, counterReset: 'step' }}>
+          <ol style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {recipe.steps.map((step, i) => {
               const chunks = renderStepText(step.text, recipe, servings);
               return (
                 <li key={i} className="rustic-step" style={{ borderBottom: i < recipe.steps.length - 1 ? '1px solid var(--line-soft)' : 'none' }}>
                   <div className="display rustic-step-num" style={{ color: 'var(--terracotta)', lineHeight: 1, fontStyle: 'italic', fontWeight: 400 }}>{i + 1}</div>
                   <div>
-                    <div className="smallcaps" style={{ fontSize: 10, color: 'var(--ink-mute)', marginBottom: 6 }}>{step.title}</div>
-                    <p style={{ fontSize: 17, lineHeight: 1.6, margin: 0, color: 'var(--ink)', textWrap: 'pretty' }}>
+                    <div className="smallcaps" style={{ color: 'var(--ink-mute)', marginBottom: 6 }}>{step.title}</div>
+                    <p style={{ fontSize: 18, lineHeight: 1.6, margin: 0, color: 'var(--ink)', textWrap: 'pretty' }}>
                       {chunks.map((c, j) => c.type === 'ing'
                         ? <span key={j} style={{ color: 'var(--terracotta-deep)', fontWeight: 500, fontStyle: 'italic' }}>{c.value}</span>
                         : <span key={j}>{c.value}</span>
@@ -607,57 +963,114 @@ function RusticRecipe({ recipe, onBack, onCook, favorite, toggleFav, servings, s
             })}
           </ol>
 
+          {/* The guide sits right under the directions that refer to it */}
+          {recipe.tempGuide && <RusticTempGuide guide={recipe.tempGuide} />}
+
           {recipe.notes && (
             <div className="rustic-chef-note" style={{ marginTop: 36, padding: '20px 24px', background: 'var(--paper-deep)', borderLeft: '3px solid var(--terracotta)', fontStyle: 'italic', fontSize: 16, lineHeight: 1.55, color: 'var(--ink-soft)' }}>
-              <div className="smallcaps" style={{ fontSize: 10, color: 'var(--terracotta)', marginBottom: 8, fontStyle: 'normal' }}>Chef's note</div>
+              <div className="smallcaps" style={{ color: 'var(--terracotta-deep)', marginBottom: 8, fontStyle: 'normal' }}>Chef's note</div>
               {recipe.notes}
             </div>
+          )}
+
+          {recipe.cookLog && <RusticCookLog recipeId={recipe.id} log={recipe.cookLog} />}
+
+          {/* What goes on the table with this */}
+          {menusWith(recipe.id).map(m => (
+            <div key={m.id} className="rustic-panel no-print">
+              <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>Part of the {m.title}</h3>
+              <RusticMenuCourses menu={m} currentId={recipe.id} onOpen={onOpen} />
+            </div>
+          ))}
+
+          {recipe.original && (
+            <details className="rustic-ref no-print" style={{ marginTop: 36 }}>
+              <summary>See the original page</summary>
+              <figure className="rustic-ref-body" style={{ margin: 0 }}>
+                <a href={recipe.original} target="_blank" rel="noopener">
+                  <img src={recipe.original} alt={recipe.originalCaption || `The original handwritten recipe from ${recipe.author}`} loading="lazy" style={{ display: 'block', width: '100%', height: 'auto', boxShadow: '0 4px 24px rgba(60,40,20,0.15), inset 0 0 0 1px rgba(0,0,0,0.04)' }} />
+                </a>
+                <figcaption className="script" style={{ marginTop: 10, fontSize: 18, color: 'var(--ink-soft)', textAlign: 'center' }}>{recipe.originalCaption || `The original — in ${recipe.author}'s hand`}</figcaption>
+              </figure>
+            </details>
           )}
 
           {/* Personal notes */}
           <div className={note ? '' : 'no-print'} style={{ marginTop: 36 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0 12px', marginBottom: 8 }}>
               <h3 className="display" style={{ fontSize: 24, margin: 0, fontWeight: 500, fontStyle: 'italic' }}>My notes</h3>
-              <span className="script" style={{ fontSize: 16, color: 'var(--ink-mute)' }}>— what happened when you made it</span>
+              <span className="script" style={{ fontSize: 18, color: 'var(--ink-soft)' }}>— what happened when you made it</span>
             </div>
             <textarea
               className="rustic-note no-print"
+              aria-label="My notes on this recipe"
               placeholder="e.g. 3lb roast, 90 min at 325°, added extra garlic — perfect."
               value={note}
               onChange={e => setNote(e.target.value)}
             />
+            <p className="rustic-local-note no-print">Notes are kept in this browser, on this device only.</p>
             <div className="rustic-print-only" style={{ whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.5 }}>{note}</div>
           </div>
         </section>
       </div>
-    </div>
+    </main>
   );
 }
 
 // ─── Cook Mode — big type, step-by-step ──────────────────────
-function RusticCookMode({ recipe, onBack, servings, checkedSteps, toggleStep }) {
-  const [current, setCurrent] = React.useState(0);
+function RusticCookMode({ recipe, onBack, servings, checkedSteps, setStep, checkedIng, toggleIng, resetChecks }) {
+  const last = recipe.steps.length - 1;
+  // Open where the cook left off: the first step not yet marked done.
+  const [current, setCurrent] = React.useState(() => {
+    const firstOpen = recipe.steps.findIndex((_, i) => !checkedSteps[i]);
+    return firstOpen < 0 ? 0 : firstOpen;
+  });
   const step = recipe.steps[current];
   const chunks = renderStepText(step.text, recipe, servings);
   const done = !!checkedSteps[current];
+  const anyChecked = Object.values(checkedSteps).some(Boolean) || Object.values(checkedIng).some(Boolean);
 
-  // Keep screen awake while cook mode is open.
+  const go = (i) => setCurrent(Math.max(0, Math.min(last, i)));
+  // Moving forward marks the step done and never un-marks it; moving back changes nothing.
+  const next = () => { setStep(current, true); go(current + 1); };
+  const finish = () => { setStep(current, true); onBack(); };
+
+  // Keep the screen awake while cook mode is open. The browser drops the lock
+  // whenever the tab is hidden, so ask again each time it comes back.
   React.useEffect(() => {
     let wakeLock;
-    (async () => {
-      try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
-    })();
-    return () => { try { wakeLock && wakeLock.release(); } catch {} };
+    const acquire = async () => {
+      try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+    };
+    acquire();
+    document.addEventListener('visibilitychange', acquire);
+    return () => {
+      document.removeEventListener('visibilitychange', acquire);
+      try { wakeLock && wakeLock.release(); } catch {}
+    };
   }, []);
 
+  // Arrow keys move between steps (not while typing in a field).
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') setCurrent(c => Math.min(last, c + 1));
+      if (e.key === 'ArrowLeft') setCurrent(c => Math.max(0, c - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [last]);
+
+  React.useEffect(() => { window.scrollTo(0, 0); }, [current]);
+
   return (
-    <div className="rustic-fade" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="rustic-fade rustic-cook-screen">
       <header className="rustic-cook-bar" style={{ borderBottom: '1.5px solid var(--ink)' }}>
         <button onClick={onBack} className="rustic-btn ghost" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          {RIcon.back()} exit cook mode
+          {RIcon.back()} back to recipe
         </button>
-        <div className="smallcaps" style={{ fontSize: 11, color: 'var(--ink-mute)' }}>
-          {recipe.title} · step {current + 1} of {recipe.steps.length}
+        <div className="smallcaps" style={{ color: 'var(--ink-mute)' }}>
+          {recipe.title} · serves {servings}
         </div>
       </header>
 
@@ -665,29 +1078,32 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, toggleStep }) 
       <div className="rustic-cook-progress">
         <div style={{ display: 'flex', gap: 6 }}>
           {recipe.steps.map((_, i) => (
-            <button key={i} onClick={() => setCurrent(i)} style={{
-              flex: 1, height: 10, border: '1.5px solid var(--ink)',
+            <button key={i} className="rustic-cook-dot" onClick={() => go(i)} style={{
               background: checkedSteps[i] ? 'var(--terracotta)' : (i === current ? 'var(--ink)' : 'transparent'),
-              cursor: 'pointer', padding: 0, borderRadius: 2,
-            }} aria-label={`step ${i + 1}`} />
+            }} aria-label={`step ${i + 1}${checkedSteps[i] ? ', done' : ''}`} aria-current={i === current ? 'step' : undefined} />
           ))}
         </div>
       </div>
 
-      {/* The step */}
       <main className="rustic-cook-main">
-        <div className="display rustic-cook-num" style={{ color: 'var(--terracotta)', lineHeight: 1, fontStyle: 'italic', marginBottom: 16 }}>{current + 1}</div>
-        <h1 className="display rustic-cook-title" style={{ lineHeight: 1.05, margin: '0 0 28px', fontWeight: 500, textWrap: 'balance' }}>{step.title}</h1>
-        <p className="rustic-cook-text" style={{ lineHeight: 1.5, color: 'var(--ink)', maxWidth: 820, textWrap: 'pretty' }}>
-          {chunks.map((c, j) => c.type === 'ing'
-            ? <span key={j} style={{ color: 'var(--terracotta-deep)', fontWeight: 500, background: 'rgba(184,80,42,0.08)', padding: '0 4px', borderRadius: 2 }}>{c.value}</span>
-            : <span key={j}>{c.value}</span>
-          )}
-        </p>
+        {/* The step */}
+        <div aria-live="polite">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 10 }}>
+            <div className="display rustic-cook-num" style={{ color: 'var(--terracotta)', lineHeight: 1, fontStyle: 'italic' }}>{current + 1}</div>
+            <div style={{ fontSize: 15, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-soft)', fontWeight: 600 }}>step {current + 1} of {recipe.steps.length}</div>
+          </div>
+          <h1 className="display rustic-cook-title" style={{ lineHeight: 1.05, margin: '0 0 20px', fontWeight: 500, textWrap: 'balance' }}>{step.title}</h1>
+          <p className="rustic-cook-text" style={{ lineHeight: 1.5, color: 'var(--ink)', maxWidth: 820, margin: 0, textWrap: 'pretty' }}>
+            {chunks.map((c, j) => c.type === 'ing'
+              ? <span key={j} style={{ color: 'var(--terracotta-deep)', fontWeight: 500, background: 'rgba(163,65,30,0.08)', padding: '0 4px', borderRadius: 2 }}>{c.value}</span>
+              : <span key={j}>{c.value}</span>
+            )}
+          </p>
+        </div>
 
-        <button onClick={() => toggleStep(current)} style={{
-          marginTop: 40, display: 'inline-flex', alignItems: 'center', gap: 12,
-          fontFamily: 'inherit', border: 'none', cursor: 'pointer', padding: '14px 22px',
+        <button onClick={() => setStep(current, !done)} aria-pressed={done} style={{
+          marginTop: 32, display: 'inline-flex', alignItems: 'center', gap: 12, minHeight: 52,
+          fontFamily: 'inherit', border: 'none', cursor: 'pointer', padding: '12px 22px',
           background: done ? 'var(--olive)' : 'transparent',
           color: done ? 'var(--paper)' : 'var(--ink)',
           boxShadow: done ? 'none' : 'inset 0 0 0 1.5px var(--ink)',
@@ -698,15 +1114,40 @@ function RusticCookMode({ recipe, onBack, servings, checkedSteps, toggleStep }) 
           </span>
           {done ? 'done' : 'mark done'}
         </button>
+
+        {/* Everything a step can send you looking for, without leaving cook mode */}
+        <div style={{ marginTop: 40 }}>
+          <details className="rustic-ref">
+            <summary>Ingredients</summary>
+            <div className="rustic-ref-body"><RusticIngredientList recipe={recipe} servings={servings} checked={checkedIng} toggle={toggleIng} /></div>
+          </details>
+          {recipe.tempGuide && (
+            <details className="rustic-ref">
+              <summary>Thermometer guide</summary>
+              <div className="rustic-ref-body"><RusticTempGuide guide={recipe.tempGuide} /></div>
+            </details>
+          )}
+          {recipe.notes && (
+            <details className="rustic-ref">
+              <summary>Chef's note</summary>
+              <p className="rustic-ref-body" style={{ margin: 0, fontSize: 17, lineHeight: 1.55, fontStyle: 'italic', color: 'var(--ink-soft)' }}>{recipe.notes}</p>
+            </details>
+          )}
+        </div>
+        {anyChecked && (
+          <button className="rustic-clear" style={{ marginTop: 16 }} onClick={() => { resetChecks(); setCurrent(0); }}>
+            start over — clear every check
+          </button>
+        )}
       </main>
 
-      {/* Footer nav */}
-      <footer className="rustic-cook-bar" style={{ borderTop: '1px solid var(--line-soft)' }}>
-        <button className="rustic-btn ghost" disabled={current === 0} onClick={() => setCurrent(c => c - 1)} style={{ opacity: current === 0 ? 0.4 : 1 }}>← previous</button>
-        {current < recipe.steps.length - 1 ? (
-          <button className="rustic-btn terra" onClick={() => { toggleStep(current); setCurrent(c => c + 1); }}>next step →</button>
+      {/* Footer nav — stays on screen however long the step is */}
+      <footer className="rustic-cook-bar rustic-cook-footer">
+        <button className="rustic-btn ghost" disabled={current === 0} onClick={() => go(current - 1)} style={{ opacity: current === 0 ? 0.4 : 1 }}>← previous</button>
+        {current < last ? (
+          <button className="rustic-btn terra" onClick={next}>done · next →</button>
         ) : (
-          <button className="rustic-btn" onClick={onBack}>finish · you did it ✓</button>
+          <button className="rustic-btn finish" onClick={finish}>finish · you did it ✓</button>
         )}
       </footer>
     </div>

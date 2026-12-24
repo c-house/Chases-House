@@ -112,3 +112,44 @@ The source `.docx.md` files embed the recipe photos as base64 `data:image/png;ba
 - Favorites, notes, checked ingredients, checked steps persist across reloads under `rustic:*` localStorage keys
 - Zero console errors, zero failed network requests (Google Fonts, unpkg React/Babel, Unsplash photos all 200)
 - Nav link on homepage, games, and files all point to `/cookbook/`; homepage room card renders alongside Games
+
+## Addendum — 2026-12-21 (original handwritten pages)
+
+Recipes can carry an optional `original` field — a relative path to a photo of the handwritten source page. When present, the recipe view (`cookbook/directions/rustic.jsx`) shows it in full beneath the chef's note, captioned with the author and linked to the full-size image; it is hidden in print. First use: **Mom's London Broil with Yorkshire Pudding** (`moms-london-broil`), whose `photo` is a landscape crop of the same page so the card thumb and hero also show her handwriting.
+
+## Addendum — 2026-12-21 (roast dinner recipes, thermometer guide, cook log)
+
+Six recipes added from photographed printouts: Garlic Herb-Rubbed Rib Roast, Cauliflower Polonaise, Grandma's Yorkshire Pudding, Au Jus, Easy Au Jus Sauce, Horseradish Sauce. New optional recipe fields, all rendered by `cookbook/directions/rustic.jsx`:
+
+- `photo` is now optional — a recipe without one shows a paper tile with its title on the card and no hero.
+- `originalCaption` — overrides the default caption under an `original` page photo.
+- `tempGuide` (`intro`, `rows[{doneness, pull, final}]`, `footnote`) — a pull/final temperature table.
+- `cookLog` (`title`, `hint`, `fields[]`, `seed[]`) — a fill-in card per cook. `seed` entries ship with the recipe and are read-only; the reader's own entries persist under the `rustic:cookLog` localStorage key, and print adds one blank card.
+
+Three of the six have no photo yet (rib roast, cauliflower, easy au jus); the other three use low-resolution crops of the photo printed on the page. Generating replacements is handed off in `docs/handoff-cookbook-images.md`.
+
+## Addendum — 2026-12-21 (shareable recipe URLs, tablet and touch layout)
+
+**Shareable URLs.** Each recipe has its own address, `https://chases.house/cookbook/<recipe-id>` (the `id` in `cookbook/data/recipes.js`). GitHub Pages has no rewrites and the site has no build step, so there is no file behind that path: a direct visit lands on the new root `404.html`, which forwards `/cookbook/<id>` to `/cookbook/?r=<id>`; the app (`cookbook/directions/rustic.jsx`) opens the recipe and puts the clean path back with `history.replaceState`. Opening and closing recipes inside the app uses `pushState`, so Back and Forward work, and the tab title carries the recipe name. `cookbook/index.html` sets `<base href="/cookbook/">` so relative asset paths survive the deeper URL. The recipe page has a Share button (the share sheet on touch devices, copy-link elsewhere), and each card title is a real link.
+
+Known limits: the first response for a shared link is an HTTP 404 that redirects in the browser, so chat apps show no photo-and-title preview for it; that would need a generated stub page per recipe. `python -m http.server` does not serve `404.html`, so a direct `/cookbook/<id>` load only works locally through `/cookbook/?r=<id>`. Any other missing path on the site now shows the `404.html` page instead of GitHub's default.
+
+**Layout.** The two-column recipe page now collapses to one column at 960 px instead of 760 px (the directions column was about 260 px wide on a portrait tablet), with the ingredient list in two columns between 600 and 960 px. On touch screens (`pointer: coarse`) buttons, chips, tabs and the servings stepper are at least 40–44 px tall, and the small round controls (ingredient check, card heart, cook-mode progress segments) get an enlarged hit area. Small-caps labels are 12 px minimum on phones. Cook mode uses `100dvh`. Checked at 360, 390, 768, 1024, 1280 and 1920 px wide: no horizontal overflow on the cookbook, the site home page, the games gallery or the privacy page.
+
+## Addendum — 2026-12-21 (changes agreed from the Astra and Neon critiques)
+
+GPT Astra and Gemini 4 Neon each reviewed the live cookbook (`docs/audits/cookbook-ui-critique-2026-12-21/`). This addendum records what was applied: the points both raised and that held up against the code. Rustic Paper stays the theme.
+
+**Cook mode.** "Done · next" marks the step done and never un-marks it (it used to toggle, so marking a step and then pressing Next cleared it); Finish marks the last step; Previous changes nothing. Cook mode opens at the first step not yet done, has its own history entry (Back returns to the recipe), keeps the Previous/Next bar on screen, re-requests the screen wake lock when the tab becomes visible again, and answers the arrow keys. Ingredients, the thermometer guide and the chef's note open in place under the step. "Start over" clears every check for the recipe.
+
+**The book.** Ingredient chips sit behind an "ingredients" button, and on phones the category tabs are one scrolling row and the masthead is shorter, so the first recipes start about 530 px down a 390 px phone instead of about 960. Tabs and chips carry counts that follow the search and the other filters. A result line gives "Showing N of 26" with one "clear all filters". Search matches every word in any order and reads the chef's notes. Cards lost the tilt, the tape, the repeated category label and the star ratings (every rating was 4.5–5.0 and several were guesses). Categories and their order now live in one list, `CATEGORIES` in `cookbook/data/recipes.js`, with a new **Soups & Chilis** category. `MENUS` (same file) groups recipes served together by course; the first is the Christmas Roast Dinner, shown on the book and as "Part of the …" links on each of its recipes.
+
+**The recipe page.** "Start cooking" and the serving count sit above the photo. The thermometer guide follows the directions that refer to it; the scan of the original page is behind "See the original page". Changing servings shows a note that times, pan sizes and amounts written into the text are not scaled. An ingredient row is one native checkbox (the whole row is the target). Times read "3 hr", not "180′". Returning to the book goes back in history, so its scroll position and filters are as they were left.
+
+**Colour, type and access.** `--ink-mute` `#6b553b`, `--terracotta` `#a3411e` and `--terracotta-deep` `#853316` replace lighter values that failed 4.5:1 for small text; control borders use `--line-strong`. No text is under 12 px. Screens have a `main` landmark; search, stepper, notes and cook-log fields are labelled; toggles expose `aria-pressed`; text fields show a focus ring; `prefers-reduced-motion` turns the animation off. Print drops the shaded panels.
+
+**Site link and honesty about storage.** A dark strip at the top links back to Chase's House (hidden in cook mode and print). Saved recipes, notes and cook-log entries say they are kept in this browser only. Share reports a failed copy.
+
+**Data.** Weeknight Family Chili's stock photo (a salmon bowl) is replaced with a generated one. Amounts no longer round to sixths.
+
+Not done, and why: a dark variant (both reviewers put it after everything above); a per-recipe link-preview page; production React builds and precompiled JSX (raised by Neon only); Wanda's Lasagna and Lemon Garlic Tenderloin, whose amounts look per-serving and so read wrong at the default serving count (they need the original recipes, not a guess); unit plurals ("3 cup").

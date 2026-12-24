@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Not found · Chase's House</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <script>
+    // Shareable recipe links: /cookbook/<recipe-id> has no file behind it, so
+    // GitHub Pages serves this page. Forward to the cookbook app, which shows
+    // the recipe and restores the clean URL (see cookbook/directions/rustic.jsx).
+    (function () {
+      var m = location.pathname.match(/^\/cookbook\/([a-z0-9-]+)\/?$/);
+      if (m) location.replace('/cookbook/?r=' + m[1]);
+    })();
+  </script>
+  <style>
+    body {
+      margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; padding: 24px;
+      background: #0a0a0b; color: #f0e6d3; text-align: center;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    }
+    h1 { font-family: 'Fraunces', Georgia, serif; font-weight: 500; font-size: 40px; margin: 0; }
+    p { margin: 0; opacity: 0.75; }
+    a { color: #c8943e; }
+  </style>
+</head>
+<body>
+  <h1>Nothing in this room</h1>
+  <p>That page isn't here. <a href="/">Back to Chase's House</a></p>
+</body>
+</html>

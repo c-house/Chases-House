@@ -259,7 +259,7 @@ const RECIPES = [
     title: 'Weeknight Family Chili',
     blurb: 'Thick, smoky, a little sweet. Makes the whole house smell like Sunday.',
     author: 'Dad',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 15,
@@ -267,7 +267,7 @@ const RECIPES = [
     baseServings: 6,
     rating: 4.7,
     tags: ['beef', 'beans', 'tomato', 'onion', 'garlic', 'pepper'],
-    photo: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=1200&q=80&auto=format',
+    photo: 'images/family-chili/image1.jpg',
     ingredients: [
       { amount: 2,   unit: 'tbsp',   name: 'olive oil' },
       { amount: 1,   unit: 'large',  name: 'yellow onion, diced' },
@@ -300,7 +300,7 @@ const RECIPES = [
     title: "Kroll's Chili",
     blurb: 'Off a well-worn recipe card — Green Bay–style chili in the Kroll\'s tradition. Beef, onions, and tomato juice simmered low for hours, then ladled over spaghetti.',
     author: 'Family recipe card',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 20,
@@ -699,11 +699,265 @@ const RECIPES = [
   },
   // ──────────────────────────────────────────────────────────────
   {
+    id: 'moms-london-broil',
+    title: "Mom's London Broil with Yorkshire Pudding",
+    blurb: 'Off a page in Mom\'s handwriting — a London broil roasted low with potatoes and carrots, gravy from the broth, and a Yorkshire pudding baked in the drippings.',
+    author: 'Mom',
+    category: 'Mains',
+    cuisine: 'British',
+    difficulty: 'Easy',
+    prepMin: 20,
+    cookMin: 210,
+    baseServings: 8,
+    rating: 5.0,
+    tags: ['beef', 'flour', 'egg', 'milk'],
+    photo: 'images/moms-london-broil/image1.jpg',
+    original: 'images/moms-london-broil/original.jpg',
+    ingredients: [
+      { amount: 1,    unit: '',     name: 'London broil' },
+      {               unit: '',     name: 'salt & pepper' },
+      { amount: 1,    unit: 'cup',  name: 'water' },
+      { amount: 8,    unit: 'small', name: 'potatoes' },
+      { amount: 8,    unit: 'medium', name: 'carrots' },
+      { amount: 1,    unit: 'cup',  name: 'flour, not self-rising (for the pudding)' },
+      { amount: 1,    unit: 'cup',  name: 'milk' },
+      { amount: 2,    unit: '',     name: 'eggs' },
+      { amount: 0.5,  unit: 'tsp',  name: 'salt' },
+      { amount: 0.5,  unit: 'cup',  name: 'pan drippings, plus enough fat to make the measure' },
+      { amount: 0.5,  unit: 'cup',  name: 'cold water (for the gravy)' },
+      { amount: 0.25, unit: 'cup',  name: 'flour (for the gravy)' },
+    ],
+    steps: [
+      { title: 'Roast',             text: 'Season {i:0} with {i:1} and set it in a roasting pan with {i:2}. Cook at 325°F for 2½ hours.' },
+      { title: 'Add the vegetables', text: 'Add {i:3} and {i:4}. Cover and cook 1 hour more.' },
+      { title: 'Yorkshire pudding', text: 'Mix {i:5}, {i:6}, {i:7}, and {i:8} into a batter. Heat a pan, spoon in {i:9}, and pour in the pudding batter. Bake 10 minutes.' },
+      { title: 'Gravy',             text: 'Skim the fat from the broth, then add water to the broth to measure 2 cups. Shake {i:10} with {i:11}, stir it into the broth, and heat to boiling.' },
+    ],
+    notes: 'Transcribed from Mom\'s handwritten page, pictured below. Her page gives no oven temperature for the Yorkshire pudding and no weight for the London broil, and it never says to mix the batter — that step is implied. "8 small pot" is read as potatoes. The 2 cups of broth for the gravy is her measure for the full recipe and does not scale with servings. She also jotted a smaller gravy ratio between the two recipes: 2 tablespoons drippings (fat and juices), 2 tablespoons flour, and 1 cup liquid (meat juices, broth, and water).',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'garlic-herb-rib-roast',
+    title: 'Garlic Herb-Rubbed Rib Roast',
+    blurb: 'The Christmas roast — a tied beef rib roast rubbed with garlic and herbes de Provence, baked under foil and then uncovered to brown. Cook it by thermometer, not by the clock.',
+    author: 'Family recipe printout',
+    category: 'Mains',
+    cuisine: 'American',
+    difficulty: 'Medium',
+    prepMin: 15,
+    cookMin: 180,
+    baseServings: 10,
+    rating: 5.0,
+    tags: ['beef', 'garlic', 'herbs'],
+    photo: 'images/garlic-herb-rib-roast/image1.jpg',
+    original: 'images/garlic-herb-rib-roast/original.jpg',
+    originalCaption: 'The printout, with our handwritten notes',
+    ingredients: [
+      { amount: 5,   unit: 'lb',   name: 'beef rib roast, boned and tied' },
+      { amount: 1,   unit: 'tsp',  name: 'kosher salt' },
+      { amount: 0.5, unit: 'tsp',  name: 'pepper' },
+      { amount: 1,   unit: 'tbsp', name: 'garlic, minced' },
+      { amount: 1,   unit: 'tbsp', name: 'herbes de Provence' },
+    ],
+    steps: [
+      { title: 'Season and wrap', text: 'Preheat the oven to 375°F. Season {i:0} on all sides with {i:1}, {i:2}, {i:3}, and {i:4}. Wrap in foil and place in a roasting pan. Bake 2 hours.' },
+      { title: 'Uncover',         text: 'Remove the foil and bake 30 to 45 minutes more, checking with the meat thermometer. The printout says to go until the roast is 145°F (which it calls medium rare) up to 170°F (well done) — see the thermometer guide and our notes below before you trust those numbers.' },
+      { title: 'Rest and slice',  text: 'Transfer the roast to a cutting board and let it stand 10 to 15 minutes. Remove the string and bones before slicing.' },
+    ],
+    notes: 'Handwritten on the printout: "Christmas 2023) pulled @ 142° — after pulling, temp rose to 152° (+?)". That is about 10°F of carryover, so the roast finished well past medium rare. A second note gives the plan for next time: "120° — take out for 45 minutes. 500° for 10 min." — pull the roast at 120°F, rest it 45 minutes, then put it back in a 500°F oven for 10 minutes to brown. There is also a lone "120°" in the margin. The printout\'s other method: preheat to 325°F, season the roast with salt and pepper on all sides, place on a rack in a roasting pan and bake 1½ hours; rub with Dijon mustard and top with bread crumbs, then bake 45 to 60 minutes more to the same temperatures, and rest 10 to 15 minutes. The times are for a 5 lb roast and do not scale in a straight line — for a different weight, go by the thermometer.',
+    tempGuide: {
+      intro: 'Leave the probe in the thickest part of the roast, away from bone and fat. The roast keeps cooking as it rests — ours climbed about 10°F at Christmas 2023 — so pull it early.',
+      rows: [
+        { doneness: 'Rare',        pull: '115–120°F', final: '120–129°F' },
+        { doneness: 'Medium rare', pull: '120–125°F', final: '130–135°F' },
+        { doneness: 'Medium',      pull: '130–135°F', final: '140–145°F' },
+        { doneness: 'Medium well', pull: '140–145°F', final: '150–155°F' },
+        { doneness: 'Well done',   pull: '150–155°F', final: '160°F and up' },
+      ],
+      footnote: 'The printout\'s 145°F is the USDA minimum for beef roasts (with a 3-minute rest); by this chart that is medium, not medium rare. Bigger roasts and hotter ovens carry over more.',
+    },
+    cookLog: {
+      title: 'Roast log',
+      hint: 'Fill one in each time you make it',
+      fields: [
+        { key: 'occasion', label: 'Date / occasion',     placeholder: 'Christmas 2026' },
+        { key: 'weight',   label: 'Roast weight',        placeholder: '5 lb' },
+        { key: 'oven',     label: 'Oven temp',           placeholder: '375°' },
+        { key: 'time',     label: 'Time in oven',        placeholder: '2 h 20 min' },
+        { key: 'pulled',   label: 'Pulled at',           placeholder: '120°' },
+        { key: 'peak',     label: 'Peak after resting',  placeholder: '130°' },
+        { key: 'rest',     label: 'Rest time',           placeholder: '45 min' },
+        { key: 'result',   label: 'How it turned out',   placeholder: 'perfect medium rare', wide: true },
+      ],
+      seed: [
+        { occasion: 'Christmas 2023', pulled: '142°', peak: '152° (+?)', result: 'From the handwritten note on the printout.' },
+      ],
+    },
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'cauliflower-polonaise',
+    title: 'Cauliflower Polonaise',
+    blurb: 'A whole head of cauliflower, simmered tender and showered with buttery golden bread crumbs, chopped egg, parsley, and lemon.',
+    author: 'Cooks.com',
+    category: 'Sides',
+    cuisine: 'Polish',
+    difficulty: 'Easy',
+    prepMin: 10,
+    cookMin: 20,
+    baseServings: 6,
+    rating: 4.5,
+    tags: ['butter', 'egg', 'lemon', 'herbs'],
+    photo: 'images/cauliflower-polonaise/image1.jpg',
+    ingredients: [
+      { amount: 1,    unit: 'medium', name: 'head cauliflower' },
+      {               unit: '',       name: 'water' },
+      { amount: 0.75, unit: 'tsp',    name: 'salt, divided' },
+      { amount: 2,    unit: 'tbsp',   name: 'butter' },
+      { amount: 0.5,  unit: 'cup',    name: 'fresh bread crumbs' },
+      { amount: 1,    unit: '',       name: 'hard-cooked egg, chopped' },
+      { amount: 1,    unit: 'tbsp',   name: 'chopped parsley' },
+      { amount: 1,    unit: 'tbsp',   name: 'lemon juice' },
+    ],
+    steps: [
+      { title: 'Simmer the cauliflower', text: 'In a 5-quart saucepot over medium heat, bring 1 inch of water to a boil. Add {i:0} and ½ teaspoon of the salt and heat to boiling. Reduce the heat to low, cover, and simmer 10 to 15 minutes, until the cauliflower is fork-tender. Drain well and place the whole cauliflower in a serving dish.' },
+      { title: 'Toast the crumbs',       text: 'Meanwhile, in a 1-quart saucepan over medium heat, melt {i:3}. Stir in {i:4} and cook, tossing lightly, until golden.' },
+      { title: 'Finish',                 text: 'Stir {i:5}, {i:6}, {i:7}, and the remaining ¼ teaspoon salt into the crumbs. Sprinkle the mixture over the cauliflower.' },
+    ],
+    notes: 'The printout lists just "Salt" — the ¾ teaspoon here is the ½ teaspoon for the cooking water plus the ¼ teaspoon for the crumbs. It gives no serving count; 6 is our estimate for one medium head as a side.',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'grandmas-yorkshire-pudding',
+    title: "Grandma's Yorkshire Pudding",
+    blurb: '"These are delicious Yorkies! Very easy too! Serve with roast beef or pork, as this recipe requires meat drippings."',
+    author: 'IBELLIBIE (Allrecipes)',
+    category: 'Sides',
+    cuisine: 'British',
+    difficulty: 'Easy',
+    prepMin: 10,
+    cookMin: 30,
+    baseServings: 6,
+    rating: 4.5,
+    tags: ['egg', 'milk', 'flour'],
+    photo: 'images/grandmas-yorkshire-pudding/image1.jpg',
+    ingredients: [
+      { amount: 2, unit: '',    name: 'eggs' },
+      { amount: 1, unit: 'cup', name: 'milk' },
+      { amount: 1, unit: 'cup', name: 'all-purpose flour' },
+      { amount: 1, unit: 'tsp', name: 'salt' },
+      { amount: 1, unit: 'cup', name: 'beef drippings' },
+    ],
+    steps: [
+      { title: 'Heat the tin',   text: 'Preheat the oven to 450°F (220°C). Place about a tablespoon of the beef drippings into each cup of a 6-cup muffin tin.' },
+      { title: 'Make the batter', text: 'In a medium bowl, whisk {i:0} until well blended. Stir in {i:1}, {i:2}, and {i:3}. Fill the muffin cups about halfway.' },
+      { title: 'Bake',           text: 'Bake 15 minutes in the preheated oven, then reduce the oven temperature to 350°F (175°C) and bake an additional 15 minutes.' },
+    ],
+    notes: 'Printed from Allrecipes on 12/25/2014. The ingredient list calls for 1 cup of beef drippings, but the directions only use about a tablespoon per muffin cup — roughly 6 tablespoons for the batch. Compare Mom\'s handwritten Yorkshire pudding, which uses half the salt and bakes in one pan.',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'au-jus',
+    title: 'Au Jus',
+    blurb: 'Classic beef au jus for a French dip sandwich or alongside roasted meat like prime rib. It can also be thickened into beef gravy.',
+    author: 'Ronda Eagle (Kitchen Dreaming)',
+    category: 'Sauces',
+    cuisine: 'American',
+    difficulty: 'Easy',
+    prepMin: 5,
+    cookMin: 10,
+    baseServings: 12,
+    rating: 4.5,
+    tags: ['beef', 'garlic'],
+    photo: 'images/au-jus/image1.jpg',
+    ingredients: [
+      { amount: 3,    unit: 'cup',  name: 'unsalted beef cooking stock' },
+      { amount: 1,    unit: 'tbsp', name: 'beef base' },
+      { amount: 0.25, unit: 'tsp',  name: 'granulated garlic' },
+      { amount: 1,    unit: 'tsp',  name: 'Worcestershire sauce' },
+      {               unit: '',     name: 'salt & pepper, to taste' },
+      { amount: 1,    unit: 'tbsp', name: 'corn starch (optional, for thicker gravy)' },
+      { amount: 0.25, unit: 'cup',  name: 'water (optional, if thickening into gravy)' },
+    ],
+    steps: [
+      { title: 'Simmer',            text: 'In a medium saucepan, bring {i:0} to a boil. Reduce the heat to medium-low and whisk in {i:1}, {i:3}, {i:2}, and {i:4}.' },
+      { title: 'Thicken, if you like', text: 'For a rich gravy, stir {i:5} into {i:6} to make a slurry, then pour it into the boiling stock to thicken. Corn starch needs to come to a boil to activate.' },
+    ],
+    notes: 'Gluten-free notes from the printout: Swanson Beef Cooking Stock and Lea & Perrins Worcestershire are gluten-free, corn starch is gluten-free, and the beef base should be omitted for a gluten-free version ("See Note 1" — that note is cut off on our printout). Equipment: a saucepan and a whisk. The printout lists 12 kcal per serving.',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'easy-au-jus-sauce',
+    title: 'Easy Au Jus Sauce',
+    blurb: 'Beef drippings and just three ingredients, ready in 5 minutes — for beef roasts and French dip sandwiches.',
+    author: 'Isabel Laessig (Easy Sauce Recipes)',
+    category: 'Sauces',
+    cuisine: 'American',
+    difficulty: 'Easy',
+    prepMin: 0,
+    cookMin: 5,
+    baseServings: 8,
+    rating: 4.6,
+    tags: ['beef', 'wine'],
+    photo: 'images/easy-au-jus-sauce/image1.jpg',
+    ingredients: [
+      { amount: 1, unit: 'cup',  name: 'beef broth or juices from roast beef' },
+      { amount: 1, unit: 'tbsp', name: 'Worcestershire sauce' },
+      { amount: 1, unit: 'cup',  name: 'red wine' },
+      {            unit: '',     name: 'drippings from roast beef' },
+    ],
+    steps: [
+      { title: 'Deglaze', text: 'After removing the roast, place the roasting pan on the stove over low heat (or use another pan). Whisk in {i:1} and {i:2} along with {i:3}. If using the roasting pan, scrape up any brown bits from the bottom — a wooden spoon works best.' },
+      { title: 'Simmer',  text: 'Add {i:0} and bring to a simmer. Serve hot with sliced roast beef.' },
+    ],
+    notes: 'The printout gives the yield as "2 cups, or so" — the 8 servings here are ¼ cup each. Equipment: the roasting pan from the roast beef or a saucepan, and a wooden spoon or spatula. Printed 12/23/22; 117 kcal per serving.',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
+    id: 'horseradish-sauce',
+    title: 'Horseradish Sauce',
+    blurb: 'A creamy five-minute condiment for prime rib, steak, corned beef, pot roast, and French dip sandwiches.',
+    author: 'Karen (The Food Charlatan)',
+    category: 'Sauces',
+    cuisine: 'American',
+    difficulty: 'Easy',
+    prepMin: 5,
+    cookMin: 0,
+    baseServings: 6,
+    rating: 5.0,
+    tags: ['lemon', 'herbs'],
+    photo: 'images/horseradish-sauce/image1.jpg',
+    ingredients: [
+      { amount: 0.5, unit: 'cup',  name: 'sour cream' },
+      { amount: 3,   unit: 'tbsp', name: 'mayonnaise' },
+      { amount: 1.5, unit: 'tbsp', name: 'lemon juice (about half a lemon)' },
+      { amount: 0.5, unit: 'tsp',  name: 'kosher salt' },
+      {              unit: '',     name: 'black pepper, to taste' },
+      { amount: 3,   unit: 'tbsp', name: 'prepared horseradish, drained (or more to taste)' },
+      { amount: 1,   unit: 'tbsp', name: 'fresh chives, chopped' },
+    ],
+    steps: [
+      { title: 'Start the base',       text: 'In a small bowl, add {i:0}, {i:1}, {i:2}, {i:3}, and {i:4}.' },
+      { title: 'Drain the horseradish', text: 'Place {i:5} in a strainer and press it through with a spoon until it gets a little dried out. Add the drained horseradish to the bowl.' },
+      { title: 'Whisk and serve',      text: 'Whisk it all together. Add {i:6}. Serve cold or at room temperature with corned beef and cabbage, steak, or pot roast.' },
+      { title: 'Store',                text: 'Store leftovers covered in the fridge. It will stay fresh for about 2 weeks.' },
+    ],
+    notes: 'The ingredient list says 3 tablespoons of horseradish; the instructions say 3 to 4. The list gives no amount for the chives — the tablespoon comes from the instructions. Per serving, from the printout: 89 kcal, 9 g fat, 2 g carbohydrates, 1 g protein, 285 mg sodium.',
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
     id: 'broccoli-cheddar-soup',
     title: 'Broccoli Cheddar Soup',
     blurb: 'Creamy, sharp, and on the table in about 40 minutes.',
     author: 'Family favorite',
-    category: 'Mains',
+    category: 'Soups & Chilis',
     cuisine: 'American',
     difficulty: 'Easy',
     prepMin: 10,
@@ -745,5 +999,25 @@ const TAG_GROUPS = [
   { group: 'Brightness', tags: ['lemon', 'herbs', 'wine', 'vanilla', 'buttermilk'] },
 ];
 
+// Category display order — the one list the tabs and the grouped sections both use.
+const CATEGORIES = ['Mains', 'Soups & Chilis', 'Sides', 'Sauces', 'Appetizers', 'Breakfast', 'Desserts'];
+
+// Menus — dishes meant to be served together, by course. Recipe pages use
+// these to link to what goes with them.
+const MENUS = [
+  {
+    id: 'christmas-roast-dinner',
+    title: 'Christmas Roast Dinner',
+    blurb: 'The rib roast and everything that goes on the table beside it.',
+    courses: [
+      { label: 'The roast', ids: ['garlic-herb-rib-roast'] },
+      { label: 'Sides',     ids: ['grandmas-yorkshire-pudding', 'cauliflower-polonaise', 'candied-carrots'] },
+      { label: 'Sauces',    ids: ['horseradish-sauce', 'easy-au-jus-sauce', 'au-jus'] },
+    ],
+  },
+];
+
 window.RECIPES = RECIPES;
+window.CATEGORIES = CATEGORIES;
+window.MENUS = MENUS;
 window.TAG_GROUPS = TAG_GROUPS;

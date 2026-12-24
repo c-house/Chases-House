@@ -5,10 +5,12 @@
 // Pretty fraction display: 0.5 → "½", 1.25 → "1¼", 0.333 → "⅓".
 // Falls back to single-decimal rounding for non-canonical fractions.
 const FRACTIONS = [
-  [1/8, '⅛'], [1/6, '⅙'], [1/4, '¼'], [1/3, '⅓'],
+  [1/8, '⅛'], [1/4, '¼'], [1/3, '⅓'],
   [3/8, '⅜'], [1/2, '½'], [5/8, '⅝'], [2/3, '⅔'],
-  [3/4, '¾'], [5/6, '⅚'], [7/8, '⅞'],
+  [3/4, '¾'], [7/8, '⅞'],
 ];
+// Sixths are left out on purpose: nobody measures ⅙ tsp, and scaled amounts
+// that land near one read better as a decimal.
 
 function formatAmount(n) {
   if (n == null || isNaN(n)) return '';
@@ -26,6 +28,13 @@ function formatAmount(n) {
   // no good fraction match — use up to 2 decimals, trim zeros
   const rounded = Math.round(n * 100) / 100;
   return String(rounded);
+}
+
+// Minutes as a cook reads them: 45 → "45 min", 90 → "1 hr 30 min", 480 → "8 hr".
+function formatMinutes(min) {
+  if (min < 60) return `${min} min`;
+  const rest = min % 60;
+  return `${Math.floor(min / 60)} hr` + (rest ? ` ${rest} min` : '');
 }
 
 // Scale a recipe's ingredients to a target serving count.
@@ -64,8 +73,10 @@ function renderStepText(text, recipe, servings) {
 // ─── Search + filter ──────────────────────────────────────────
 function matchesSearch(recipe, q) {
   if (!q) return true;
-  const needle = q.toLowerCase().trim();
-  if (!needle) return true;
+  // Every word must appear somewhere, in any order: "chicken garlic" finds a
+  // recipe with both even when they are not next to each other.
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
   const hay = [
     recipe.title,
     recipe.blurb,
@@ -75,8 +86,9 @@ function matchesSearch(recipe, q) {
     ...recipe.tags,
     ...recipe.ingredients.map(i => i.name),
     ...recipe.steps.map(s => s.title + ' ' + s.text),
+    recipe.notes || '',
   ].join(' ').toLowerCase();
-  return hay.includes(needle);
+  return words.every(w => hay.includes(w));
 }
 
 function matchesTags(recipe, selectedTags) {
@@ -96,7 +108,7 @@ function filterRecipes(recipes, { query, tags, category, favoritesOnly, favorite
 }
 
 // Group recipes by category, preserving category display order.
-function groupByCategory(recipes, order = ['Mains', 'Sides', 'Appetizers', 'Sauces', 'Breakfast', 'Desserts', 'Other']) {
+function groupByCategory(recipes, order = [...window.CATEGORIES, 'Other']) {
   const groups = {};
   for (const c of order) groups[c] = [];
   for (const r of recipes) {
@@ -130,6 +142,7 @@ function tagCounts(recipes) {
 
 window.RLib = {
   formatAmount,
+  formatMinutes,
   scaledIngredient,
   ingredientLine,
   renderStepText,
