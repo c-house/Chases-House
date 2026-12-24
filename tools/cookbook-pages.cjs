@@ -9,11 +9,13 @@
 //   node tools/cookbook-pages.cjs          write the pages, remove pages of deleted recipes
 //   node tools/cookbook-pages.cjs --check  exit 1 if any page is missing, stale or orphaned
 //
-// Run it after adding, renaming or editing a recipe's title, blurb or photo.
+// Run it after editing any recipe, cookbook/lib/recipe-lib.js or
+// cookbook/directions/rustic.jsx: it also stamps their version into cookbook/index.html.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const crypto = require('crypto');
 
 const ROOT = path.resolve(__dirname, '..');
 const BOOK = path.join(ROOT, 'cookbook');
@@ -58,14 +60,36 @@ function pageFor(template, r) {
   return template.replace(open, `<title>${esc(title)}</title>` + LF + tags.join(LF));
 }
 
+// The app's own scripts get a ?v=<content hash> so a browser never runs a new
+// rustic.jsx against an old recipe-lib.js it still holds in its cache (Cloudflare
+// tells browsers to keep .js files for 4 hours, but .jsx files for 10 minutes).
+const SCRIPTS = ['data/recipes.js', 'lib/recipe-lib.js', 'directions/rustic.jsx'];
+
+function stampVersions(html) {
+  for (const src of SCRIPTS) {
+    const body = lf(fs.readFileSync(path.join(BOOK, src), 'utf8'));
+    const v = crypto.createHash('sha1').update(body).digest('hex').slice(0, 10);
+    const re = new RegExp('src="' + src.replace(/[.\/]/g, (c) => '\\' + c) + '(\\?v=[0-9a-f]*)?"');
+    if (!re.test(html)) throw new Error(`cookbook/index.html has no script src="${src}"`);
+    html = html.replace(re, `src="${src}?v=${v}"`);
+  }
+  return html;
+}
+
 function main() {
   const check = process.argv.includes('--check');
-  const template = lf(fs.readFileSync(path.join(BOOK, 'index.html'), 'utf8'));
+  const indexFile = path.join(BOOK, 'index.html');
+  const current = lf(fs.readFileSync(indexFile, 'utf8'));
+  const template = stampVersions(current);
+  const problems = [];
+  if (template !== current) {
+    if (check) problems.push('stale script versions: cookbook/index.html');
+    else { fs.writeFileSync(indexFile, template); console.log('wrote cookbook/index.html (script versions)'); }
+  }
   const recipes = loadRecipes();
   const taken = recipes.map(r => r.id).filter(id => ['images', 'data', 'lib', 'directions'].includes(id));
   if (taken.length) throw new Error('recipe id clashes with a cookbook folder: ' + taken.join(', '));
   const wanted = new Map(recipes.map(r => [r.id, pageFor(template, r)]));
-  const problems = [];
 
   for (const [id, html] of wanted) {
     const file = path.join(BOOK, id, 'index.html');
