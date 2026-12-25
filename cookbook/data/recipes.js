@@ -798,6 +798,46 @@ const RECIPES = [
 
   // ──────────────────────────────────────────────────────────────
   {
+    id: 'perfect-prime-rib',
+    title: 'Perfect Prime Rib',
+    blurb: 'Chef Jean-Pierre\'s reverse sear — salted the day before, roasted low at 250°F, rested, then buttered and browned at 500°F. Pink from edge to edge, and it goes straight from the oven to the knife.',
+    author: 'Chef Jean-Pierre',
+    category: 'Mains',
+    cuisine: 'American',
+    difficulty: 'Medium',
+    prepMin: 15,
+    cookMin: 285,
+    baseServings: 8,
+    tags: ['beef', 'butter', 'herbs'],
+    photo: 'images/perfect-prime-rib/image1.jpg',
+    ingredients: [
+      { amount: 7,    unit: 'lb',   name: 'bone-in prime rib roast (3 bones)' },
+      { amount: null, unit: 'plenty of', name: 'kosher salt and black pepper' },
+      { amount: 2,    unit: 'oz',   name: 'clarified butter (or avocado oil)' },
+      { amount: 2,    unit: 'tbsp', name: 'dried herbes de Provence' },
+      { amount: 2,    unit: 'oz',   name: 'soft unsalted butter' },
+    ],
+    steps: [
+      { title: 'Salt it the day before', text: 'Rub {i:0} all over with {i:1}. Set it on a rack over a sheet pan and refrigerate, uncovered, for about 24 hours — 3 to 4 hours at the very least. The salt works its way in and the surface dries out, which makes a better crust.' },
+      { title: 'Butter and herbs',       text: 'Heat the oven to 250°F. Brush the roast with {i:2}, then sprinkle on {i:3}. Use dried herbs only; fresh ones burn.' },
+      { title: 'Roast low and slow',     text: 'Push a probe thermometer into the middle of the roast, away from the bone, and set its alarm for 117°F. Roast at 250°F until the center reaches 120°F for rare to medium rare. Chef Jean-Pierre\'s 7 lb roast took 3 hours 45 minutes. For more done, see the thermometer guide.' },
+      { title: 'Rest it now',            text: 'Take the roast out and lay foil loosely over the top. Rest it in a warm spot for at least 45 minutes; up to 90 is fine, so finish the rest of dinner. Meanwhile, heat the oven to 500°F.' },
+      { title: 'Butter and brown',       text: 'Trim any extra fat if you like, then spread {i:4} all over the roast. It should be spreadable, not melted, so it stays on long enough to brown. Return it to the 500°F oven until golden brown, 10 minutes and no more than 15.' },
+      { title: 'Carve right away',       text: 'It has already rested, so there is no need to wait. Hold the bones with a towel, run the knife along them to take them off in one piece, then slice the roast ½ to 1 inch thick. Serve with au jus and horseradish sauce.' },
+    ],
+    notes: 'Plan backwards from dinner: about 3¾ hours at 250°F, 45 minutes of rest, and 10 to 15 minutes at 500°F, so the roast goes in about 5 hours before you eat. Go by the thermometer, not the clock. The video\'s description says 25 to 30 minutes per pound for medium rare, but his own roast took about 32 minutes per pound just to reach 120°F. Buy the most marbled roast you can find, Prime if possible (he used Choice), and he prefers the chuck end. His written recipe gives 2 to 3 oz for each of the two butters and no amount for the salt and pepper. No rack? Roast it on a bed of leek, carrot, celery, and onion in a roasting pan, and use the vegetables for your own au jus. These are the same numbers someone wrote on our Garlic Herb-Rubbed Rib Roast printout as the plan for next time: 120°, 45 minutes out, 500° for 10 minutes. Adapted from "How to Cook a Perfect Prime Rib" (youtu.be/_cgtAw21MM4) and chefjeanpierre.com/recipes/prime-rib-recipe.',
+    tempGuide: {
+      intro: 'Pull the roast from the 250°F oven at the first number. Resting and the 500°F finish take it the rest of the way.',
+      rows: [
+        { doneness: 'Rare to medium rare (his)', pull: '120°F',     final: 'about 130°F' },
+        { doneness: 'Medium',                    pull: '125–130°F', final: '135–140°F' },
+      ],
+      footnote: 'He gives the 135–140°F finish in the video. He never states one for a 120°F pull; "about 130°F" assumes the same 10-degree rise. The USDA minimum for beef roasts is 145°F with a 3-minute rest, so both rows finish below it.',
+    },
+  },
+
+  // ──────────────────────────────────────────────────────────────
+  {
     id: 'cauliflower-polonaise',
     title: 'Cauliflower Polonaise',
     blurb: 'A whole head of cauliflower, simmered tender and showered with buttery golden bread crumbs, chopped egg, parsley, and lemon.',
